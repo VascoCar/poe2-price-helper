@@ -54,7 +54,8 @@ $game.BackgroundImage = $null
 $items = [ordered]@{
     'item-currency' = "Item Class: Stackable Currency`r`nRarity: Currency`r`nGreater Orb of Transmutation`r`n--------`r`nStack Size: 4/20`r`n"
     'item-unique' = "Item Class: Amulets`r`nRarity: Unique`r`nAstramentis`r`nStellar Amulet`r`n--------`r`nItem Level: 81`r`n"
-    'item-rare' = "Item Class: Rings`r`nRarity: Rare`r`nVortex Loop`r`nSapphire Ring`r`n--------`r`nItem Level: 79`r`n"
+    'item-rare-short' = "Item Class: Rings`r`nRarity: Rare`r`nRune Loop`r`nPrismatic Ring`r`n--------`r`nItem Level: 79`r`n--------`r`n+8% to all Elemental Resistances (implicit)`r`n--------`r`n+143 to Evasion Rating`r`n+12 to Strength`r`n8% increased Mana Regeneration Rate`r`n5% increased Light Radius`r`n+15% to Cold Resistance`r`n"
+    'item-rare' = "Item Class: Crossbows`r`nRarity: Rare`r`nDragon Core`r`nSiege Crossbow`r`n--------`r`nItem Level: 82`r`n--------`r`n{ Prefix Modifier `"Merciless`" (Tier: 1) }`r`n173(170-179)% increased Physical Damage`r`n{ Prefix Modifier `"Dictator's`" (Tier: 1) }`r`n78(75-79)% increased Physical Damage`r`n+175(175-200) to Accuracy Rating`r`n{ Prefix Modifier `"Flaring`" (Tier: 1) }`r`nAdds 54(37-55) to 94(63-94) Physical Damage`r`n{ Suffix Modifier `"of Infamy`" }`r`n25(23-25)% increased Attack Speed`r`n{ Suffix Modifier `"of the Sniper`" (Tier: 1) }`r`n+7 to Level of all Projectile Skills`r`n{ Suffix Modifier `"of Bursting`" (Tier: 1) }`r`nLoads 2 additional bolts`r`n"
 }
 foreach ($name in $items.Keys) { [System.Windows.Forms.Clipboard]::SetText($items[$name]); Wait-Seconds 2; Save-Desktop $name }
 Press 0x76; Wait-Seconds 2

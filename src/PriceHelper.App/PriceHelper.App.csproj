@@ -7,7 +7,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>PriceHelper</AssemblyName>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <StartupObject>PriceHelper.App.Program</StartupObject>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <InvariantGlobalization>false</InvariantGlobalization> <!-- WPF text boxes need cultures -->

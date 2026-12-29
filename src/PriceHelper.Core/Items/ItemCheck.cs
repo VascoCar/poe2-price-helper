@@ -52,14 +52,18 @@ public sealed record ItemCheck(string Title, string? Price, IReadOnlyList<string
     /// <summary>The official trade site's own page for such an item, to open in the player's browser.</summary>
     public static Uri TradePage(CopiedItem? item, string league, PriceBook? prices)
     {
-        var page = "https://www.pathofexile.com/trade2/search/poe2/" + Uri.EscapeDataString(league);
         // A magic item's base is hidden inside its name.
         var type = item?.Base ?? (item?.Name is { } name ? prices?.BaseIn(name) : null);
         if (type is null)
-            return new(page);
+            return TradePage(league, null);
         var query = new Dictionary<string, object> { ["status"] = new { option = "available" }, ["type"] = type, ["stats"] = new[] { new { type = "and", filters = Array.Empty<object>() } } };
         if (item!.Rarity == "Unique" && item.Name is not null)
             query["name"] = item.Name;
-        return new(page + "?q=" + Uri.EscapeDataString(JsonSerializer.Serialize(new { query, sort = new { price = "asc" } })));
+        return TradePage(league, query);
     }
+
+    /// <summary>The cheapest come first.</summary>
+    internal static Uri TradePage(string league, Dictionary<string, object>? query) =>
+        new("https://www.pathofexile.com/trade2/search/poe2/" + Uri.EscapeDataString(league)
+            + (query is null ? "" : "?q=" + Uri.EscapeDataString(JsonSerializer.Serialize(new { query, sort = new { price = "asc" } }))));
 }

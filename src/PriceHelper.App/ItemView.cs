@@ -8,12 +8,13 @@ using PriceHelper.Core.Prices;
 namespace PriceHelper.App;
 
 /// <param name="Copied">The item as the game described it; null when it was picked from the price list.</param>
-internal sealed record ItemToShow(ItemCheck Check, string Kind, string IconName, CopiedItem? Copied)
+/// <param name="Similar">The search for items like it, when it has prefixes or suffixes to compare.</param>
+internal sealed record ItemToShow(ItemCheck Check, string Kind, string IconName, CopiedItem? Copied, SimilarSearch? Similar = null)
 {
-    public static ItemToShow Of(CopiedItem item, PriceBook prices) => new(
+    public static ItemToShow Of(CopiedItem item, PriceBook prices, ModifierNames names) => new(
         ItemCheck.Of(item, prices),
         item.Rarity is "Currency" or "Normal" ? item.Class : $"{item.Rarity} · {item.Base ?? item.Class}{(item.Corrupted ? " · corrupted" : "")}",
-        item.Class == "Tablet" && item.Rarity != "Unique" ? item.Base ?? item.Title : item.Name ?? "", item);
+        item.Class == "Tablet" && item.Rarity != "Unique" ? item.Base ?? item.Title : item.Name ?? "", item, SimilarSearch.For(item, names));
 
     /// <summary>An item just looked up on the Currency Exchange.</summary>
     public static ItemToShow Of(string name, string ratio, PriceBook prices) => new(
@@ -54,6 +55,11 @@ internal static class ItemView
                 value.Inlines.Add(new System.Windows.Documents.Run("   " + other) { FontSize = 14, Foreground = Look.Quiet });
             all.Children.Add(value);
         }
+        if (item.Similar is { } similar)
+        {
+            all.Children.Add(SimilarView.Build(similar, openTrade));
+            return all;
+        }
         foreach (var note in check.Notes)
         {
             var line = Text(note, 12.5, note.StartsWith('~') ? Look.Warn : check.Price is null ? Look.Ink : Look.Quiet);
@@ -92,6 +98,6 @@ internal static class ItemView
         return all;
     }
 
-    private static TextBlock Text(string text, double size, Brush colour, FontWeight? weight = null) =>
+    internal static TextBlock Text(string text, double size, Brush colour, FontWeight? weight = null) =>
         new() { Text = text, FontSize = size, Foreground = colour, FontWeight = weight ?? FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
 }

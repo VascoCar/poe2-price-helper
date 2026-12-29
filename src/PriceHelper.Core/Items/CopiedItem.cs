@@ -6,7 +6,8 @@ namespace PriceHelper.Core.Items;
 /// <summary>What the game itself puts on the clipboard when the player presses Ctrl+C over an item (English client).</summary>
 /// <param name="Name">The name to look up. For an unidentified unique, null: the game does not tell it.</param>
 /// <param name="Base">The base type; null when the text does not say it apart from the name (magic items).</param>
-public sealed partial record CopiedItem(string Class, string Rarity, string? Name, string? Base, int Count, bool Corrupted)
+/// <param name="Text">All of it, as copied.</param>
+public sealed partial record CopiedItem(string Class, string Rarity, string? Name, string? Base, int Count, bool Corrupted, string Text)
 {
     /// <summary>What to call it on the screen.</summary>
     public string Title => Name ?? $"Unidentified {Base}";
@@ -30,7 +31,7 @@ public sealed partial record CopiedItem(string Class, string Rarity, string? Nam
         var stack = lines.Select(l => StackSize().Match(l)).FirstOrDefault(m => m.Success);
         // Thousands are parted by "," "." or a space, depending on the PC's region.
         int count = stack is not null && int.TryParse(NotDigit().Replace(stack.Groups[1].Value, ""), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n > 0 ? n : 1;
-        return new(lines[0]["Item Class: ".Length..], rarity, name, type, count, lines.Contains("Corrupted"));
+        return new(lines[0]["Item Class: ".Length..], rarity, name, type, count, lines.Contains("Corrupted"), text!);
     }
 
     // "Superior" only says that the item has quality.

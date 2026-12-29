@@ -36,6 +36,7 @@ internal sealed partial class MainWindow : Window
         ready.WarmUp();
         return ready;
     });
+    private readonly Lazy<ModifierNames> modifierNames = new(() => new(Path.Combine(AppContext.BaseDirectory, "data")));
     private readonly Updater updater = new();
     private readonly SeenPrices seenPrices = new(Path.Combine(Folder, "seen-prices.json"));
     private PriceBook? book;
@@ -171,19 +172,20 @@ internal sealed partial class MainWindow : Window
     {
         if (list.SelectedItem is Row row && book is { } current)
         {
-            where.Child = ItemView.Build(row.Item, current, 236, () => OpenTrade(row.Item.Copied));
+            // A rare with many modifiers is higher than the panel.
+            where.Child = new ScrollViewer { Content = ItemView.Build(row.Item, current, 236, () => OpenTrade(row.Item)), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 14, 0), Focusable = false };
             where.Visibility = Visibility.Visible;
         }
         else
             where.Visibility = Visibility.Collapsed;
     }
 
-    private void OpenTrade(CopiedItem? item)
+    private void OpenTrade(ItemToShow item)
     {
         if (League.SelectedItem is not string name)
             return;
         card.Clear();
-        Process.Start(new ProcessStartInfo(ItemCheck.TradePage(item, name, book).AbsoluteUri) { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo((item.Similar?.Page(name) ?? ItemCheck.TradePage(item.Copied, name, book)).AbsoluteUri) { UseShellExecute = true });
     }
 
     private void OnCopyShows(object sender, RoutedEventArgs e) => Save("copy-shows.txt", CopyShows.IsChecked == true ? "yes" : "no");
@@ -317,7 +319,7 @@ internal sealed partial class MainWindow : Window
 
     private void Check(OpenCvSharp.Rect area, CopiedItem item, PriceBook current)
     {
-        var shown = ItemToShow.Of(item, current);
+        var shown = ItemToShow.Of(item, current, modifierNames.Value);
         // One line per item, the latest on top; some copies are also announced twice.
         if (seen.FirstOrDefault(r => r.Item.Copied == item) is { } before)
             seen.Remove(before);
@@ -325,7 +327,7 @@ internal sealed partial class MainWindow : Window
             shown.Check is { Price: not null, Found: { } found } ? current.ChaosText(found, item.Count) : null, shown.Check.Found, shown));
         NoneChecked.Visibility = Visibility.Collapsed;
         overlay.Clear();
-        card.Show(area, Windows.Mouse(), ItemView.Build(shown, current, Card.ContentWidth, () => OpenTrade(item)));
+        card.Show(area, Windows.Mouse(), ItemView.Build(shown, current, Card.ContentWidth, () => OpenTrade(shown)));
     }
 
     // ---- A reward window
