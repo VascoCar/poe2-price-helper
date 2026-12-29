@@ -63,9 +63,16 @@ foreach ($c in 'OMEN SIN'.ToCharArray()) { Press ([byte]$c) }
 Wait-Seconds 1; Press 0x09; Press 0x28; Wait-Seconds 2; Save-Desktop 'panel'
 function Click($x, $y) { [System.Windows.Forms.Cursor]::Position = "$x,$y"; [Try.Keys]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Try.Keys]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Wait-Seconds 2 }
 Click 815 266; Click 800 382; Save-Desktop 'panel-checked'
-Click 922 266; Save-Desktop 'panel-settings'
+Click 984 266; Save-Desktop 'panel-settings'
 Press 0x1B; Wait-Seconds 2; Save-Desktop 'panel-closed'
 if ([Try.Keys]::GetForegroundWindow() -ne $game.Handle) { throw 'The game did not get the focus back.' }
+# One farm run: start it, copy loot in the game, finish it.
+Press 0x76; Wait-Seconds 1; Click 915 266; Save-Desktop 'farms'; Click 600 400; Click 990 381; Save-Desktop 'farm-started'
+Press 0x1B; Wait-Seconds 2
+foreach ($name in 'item-currency', 'item-unique', 'item-rare') { [System.Windows.Forms.Clipboard]::SetText($items[$name]); Wait-Seconds 2; Save-Desktop "farm-$name" }
+Press 0x76; Wait-Seconds 1; Click 915 266; Save-Desktop 'farm-loot'
+Click 1243 395; Save-Desktop 'farm-finished'
+if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Poe2PriceHelper/farm-runs.json'))) { Write-Warning 'The run was not saved.' }
 $game.Close()
 if ($process.HasExited) { throw "The app stopped with code $($process.ExitCode)." }
 Stop-Process -Id $process.Id

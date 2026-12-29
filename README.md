@@ -17,7 +17,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 ## Privacy and security
 
 - The app has no login, password or API key, and there is none in this code.
-- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, the log and the pictures it can save stay on the PC; it has no code to send them.
+- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, farm runs, the log and the pictures it can save stay on the PC; it has no code to send them.
 - No picture from a player's PC belongs in this repository. Test windows of the Currency Exchange are drawn by `tools/draw-exchange.py`.
 - Updates come only from the releases of this repository, over a secure connection, and each download is checked against its published SHA-256. Only the owner of the repository can publish one. Pull requests from others never run the release job.
 
@@ -32,6 +32,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | Prices | In Exalted Orbs, from one divine on in Divine Orbs, with the Chaos value smaller beside it |
 | Price of any copied item | Works on sample texts; rare and magic gear has no average price |
 | Similar items for rare and magic gear | The player ticks the prefixes and suffixes that count and loosens their values; the app then opens the official trade site in the browser with that search. Tried on sample texts, not yet on the real site |
+| Farm profit and route tips | The player starts a run and copies the loot (Ctrl+C); the app adds it up, per run and per hour. Tips are from guides for patch 1.0, not yet tried in the game |
 | Installer, and updates that install themselves | Tried on Windows on every push (`try-installer.ps1`); not signed, so Windows warns at the first install |
 | Windows app: labels, item card, panel | Test version, not yet tried in the real game |
 

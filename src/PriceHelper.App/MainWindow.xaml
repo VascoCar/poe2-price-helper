@@ -3,15 +3,6 @@
         Title="PoE2 price helper" Width="920" Height="600" WindowStyle="None" ResizeMode="CanMinimize" Topmost="True"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Ground}" BorderBrush="{StaticResource Line}" BorderThickness="1"
         Foreground="{StaticResource Ink}" FontFamily="Segoe UI" UseLayoutRounding="True">
-  <Window.Resources>
-    <!-- Gold instead of the blue that Windows uses for ticks and the search line. -->
-    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#DDB86C"/>
-    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#CDAA62"/>
-    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#DDB86C"/>
-    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#CDAA62"/>
-    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#DDB86C"/>
-    <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="#DDB86C"/>
-  </Window.Resources>
   <Grid>
     <Grid.RowDefinitions><RowDefinition Height="52"/><RowDefinition Height="*"/><RowDefinition Height="38"/></Grid.RowDefinitions>
 
@@ -21,6 +12,7 @@
         <TextBlock DockPanel.Dock="Left" Text="PoE2 price helper" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
         <RadioButton x:Name="PricesTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Prices" IsChecked="True" Checked="ShowPage"/>
         <RadioButton x:Name="CheckedTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Checked items" Checked="ShowPage"/>
+        <RadioButton x:Name="FarmsTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Farms" Checked="ShowPage"/>
         <RadioButton x:Name="SettingsTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Settings" Checked="ShowPage"/>
         <Button DockPanel.Dock="Right" Style="{StaticResource Push}" Content="Back to game" Margin="0,0,14,0" VerticalAlignment="Center" Click="OnHide"/>
       </DockPanel>
@@ -50,6 +42,8 @@
       </DockPanel>
       <Border x:Name="CheckedDetail" Grid.Column="1" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="18,18" Visibility="Collapsed"/>
     </Grid>
+
+    <ContentControl x:Name="FarmsPage" Grid.Row="1" Visibility="Collapsed" Focusable="False"/>
 
     <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
       <StackPanel MaxWidth="560" HorizontalAlignment="Left" Margin="26,20,26,20">

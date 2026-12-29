@@ -39,6 +39,7 @@ internal sealed partial class MainWindow : Window
     private readonly Lazy<ModifierNames> modifierNames = new(() => new(Path.Combine(AppContext.BaseDirectory, "data")));
     private readonly Updater updater = new();
     private readonly SeenPrices seenPrices = new(Path.Combine(Folder, "seen-prices.json"));
+    private readonly FarmPage farming;
     private PriceBook? book;
     private uint seenClipboard = Windows.GetClipboardSequenceNumber();
     private nint game;
@@ -61,6 +62,8 @@ internal sealed partial class MainWindow : Window
         Categories.ItemsSource = NinjaSource.CategoryNames.Prepend(Everything);
         Categories.SelectedIndex = 0;
         CheckedItems.ItemsSource = seen;
+        farming = new(new(Path.Combine(Folder, "farm-runs.json")), () => book, () => League.SelectedItem as string, Saved, Save, text => Status.Text = text);
+        FarmsPage.Content = farming.Build();
 
         ReadBox.SelectionChanged += (_, _) => UseKeys();
         PanelBox.SelectionChanged += (_, _) => UseKeys();
@@ -120,6 +123,7 @@ internal sealed partial class MainWindow : Window
             return; // still being built
         PricesPage.Visibility = Shown(PricesTab);
         CheckedPage.Visibility = Shown(CheckedTab);
+        FarmsPage.Visibility = Shown(FarmsTab);
         SettingsPage.Visibility = Shown(SettingsTab);
 
         static Visibility Shown(RadioButton tab) => tab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -294,6 +298,7 @@ internal sealed partial class MainWindow : Window
         overlay.Clear();
         card.Clear();
         List();
+        farming.Draw();
         LoadPrices();
     }
 
@@ -327,7 +332,10 @@ internal sealed partial class MainWindow : Window
             shown.Check is { Price: not null, Found: { } found } ? current.ChaosText(found, item.Count) : null, shown.Check.Found, shown));
         NoneChecked.Visibility = Visibility.Collapsed;
         overlay.Clear();
-        card.Show(area, Windows.Mouse(), ItemView.Build(shown, current, Card.ContentWidth, () => OpenTrade(shown)));
+        var content = ItemView.Build(shown, current, Card.ContentWidth, () => OpenTrade(shown));
+        if (farming.Count(item, current) is { } counted)
+            content.Children.Add(new TextBlock { Text = counted, FontSize = 12.5, Foreground = Look.Gold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+        card.Show(area, Windows.Mouse(), content);
     }
 
     // ---- A reward window
@@ -489,6 +497,7 @@ internal sealed partial class MainWindow : Window
         book = loaded.Book;
         book.Use(seenPrices.Of(name, DateTimeOffset.Now));
         List();
+        farming.Draw();
         Status.Text = $"{book.Rate}.  {book.Count} prices from poe.ninja, checked at {loaded.CheckedAt.LocalDateTime:HH:mm} on {loaded.CheckedAt.LocalDateTime:d MMM}"
             + (loaded.Missing > 0 ? $". {loaded.Missing} categories did not load, trying again soon" : "");
     }

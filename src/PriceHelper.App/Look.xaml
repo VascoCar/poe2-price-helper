@@ -10,6 +10,14 @@
   <SolidColorBrush x:Key="Down" Color="#E58374"/>
   <SolidColorBrush x:Key="Warn" Color="#E8B04E"/>
 
+  <!-- Gold instead of the blue that Windows uses for ticks and the search line. -->
+  <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#DDB86C"/>
+  <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#CDAA62"/>
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#DDB86C"/>
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#CDAA62"/>
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#DDB86C"/>
+  <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="#DDB86C"/>
+
   <Style x:Key="Tab" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{StaticResource Quiet}"/>
     <Setter Property="FontSize" Value="14"/>
