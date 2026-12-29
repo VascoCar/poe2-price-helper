@@ -70,9 +70,9 @@ internal sealed class FarmPage(FarmLog log, Func<PriceBook?> book, Func<string?>
             DrawRun(run);
         else
             DrawStart(chosen);
-        DrawTips("Route tips for " + chosen.Name.ToLowerInvariant(), chosen.Tips);
+        DrawTips("Route tips", chosen.Tips);
         DrawTips("On any open map", Farm.OpenMap);
-        Add("From guides for patch 1.0, not yet tried by us in the game.", 11.5, Look.Quiet, 8);
+        Add("From guides for patch 1.0 and our own ideas, not yet tried in the game.", 11.5, Look.Quiet, 8);
     }
 
     private static object? Keyboard => System.Windows.Input.Keyboard.FocusedElement;

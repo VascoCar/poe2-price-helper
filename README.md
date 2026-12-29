@@ -32,7 +32,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | Prices | In Exalted Orbs, from one divine on in Divine Orbs, with the Chaos value smaller beside it |
 | Price of any copied item | Works on sample texts; rare and magic gear has no average price |
 | Similar items for rare and magic gear | The player ticks the prefixes and suffixes that count and loosens their values; the app then opens the official trade site in the browser with that search. Tried on sample texts, not yet on the real site |
-| Farm profit and route tips | The player starts a run and copies the loot (Ctrl+C); the app adds it up, per run and per hour. Tips are from guides for patch 1.0, not yet tried in the game |
+| Farm profit and route tips | The player starts a run and copies the loot (Ctrl+C); the app adds it up, per run and per hour. Tips are from guides for patch 1.0 and our own ideas, not yet tried in the game |
 | Installer, and updates that install themselves | Tried on Windows on every push (`try-installer.ps1`); not signed, so Windows warns at the first install |
 | Windows app: labels, item card, panel | Test version, not yet tried in the real game |
 
