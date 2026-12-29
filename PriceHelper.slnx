@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PriceHelper.App/PriceHelper.App.csproj" />
+    <Project Path="src/PriceHelper.Cli/PriceHelper.Cli.csproj" />
+    <Project Path="src/PriceHelper.Core/PriceHelper.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PriceHelper.Tests/PriceHelper.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,100 @@
+name: Build and release
+# Only pushes to this repository start it, and only its owner can push. Pull requests from others never run here.
+on:
+  push:
+    branches-ignore: [windows-pictures]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/PriceHelper.Tests -c Release
+      - run: dotnet publish src/PriceHelper.App -c Release -r win-x64 -o out/PoE2PriceHelper
+      - name: Try the app on saved screens
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          powershell -File tests/windows/try-app.ps1 -App out/PoE2PriceHelper/PriceHelper.exe -Screens tests/fixtures/screens -Out out/pictures
+      - name: Try the installer and two updates
+        shell: pwsh
+        run: |
+          dotnet tool install vpk --version 1.2.161 --tool-path out/vpk
+          powershell -File tests/windows/try-installer.ps1 -Built out/PoE2PriceHelper -Vpk out/vpk/vpk.exe -Work out/installer -Out out/pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pictures
+          path: out/pictures
+  pictures:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only for the branch windows-pictures
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: pictures
+          path: pictures
+      - run: |
+          cd pictures
+          git init -q -b windows-pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Pictures of the app at ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-pictures
+  # A new <Version> on main becomes a release, made from exactly this code. Installed apps fetch it from there.
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.repository == 'VascoCar/poe2-price-helper'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VPK_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/PriceHelper.App/PriceHelper.App.csproj)
+          if gh release view "v$version" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "v$version is already released"; exit 0; fi
+          dotnet tool install vpk --version 1.2.161 --tool-path /tmp/vpk
+          repo="https://github.com/$GITHUB_REPOSITORY"
+          /tmp/vpk/vpk download github --channel win --repoUrl "$repo" --outputDir /tmp/releases || echo "no release before this one"
+          VPK=/tmp/vpk/vpk tools/make-installer.sh /tmp/releases
+          /tmp/vpk/vpk upload github --channel win --repoUrl "$repo" --outputDir /tmp/releases --publish --tag "v$version" --releaseName "PoE2 price helper $version" --targetCommitish "$GITHUB_SHA"
+      - run: echo "version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/PriceHelper.App/PriceHelper.App.csproj)" >> "$GITHUB_OUTPUT"
+        id: made
+    outputs:
+      version: ${{ steps.made.outputs.version }}
+  # As a player has it: an older app finds the release on the public page and installs it.
+  update:
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - shell: pwsh
+        run: |
+          dotnet publish src/PriceHelper.App -c Release -r win-x64 -o out/PoE2PriceHelper
+          dotnet tool install vpk --version 1.2.161 --tool-path out/vpk
+          powershell -File tests/windows/try-installer.ps1 -Built out/PoE2PriceHelper -Vpk out/vpk/vpk.exe -Work out/installer -Out out/pictures -Released ${{ needs.release.outputs.version }}

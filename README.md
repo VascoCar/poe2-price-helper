@@ -1,0 +1,69 @@
+# PoE2 price helper
+
+A free desktop app for Path of Exile 2 that shows prices over the game: Ritual and Expedition rewards (F6), any item the player copies (Ctrl+C), and a price list (F7).
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+## Safety rules
+
+- One read of the screen per press of F6. It never watches the screen in the background.
+- One read of the clipboard per copy, and only while the game is in front, so per press of Ctrl+C there. It can be turned off in Settings.
+- It never presses keys or moves the mouse.
+- It never reads game memory, game files or the game's log.
+- It never sends requests to the trade site and needs no GGG login.
+
+`SafetyTests` fails when our source contains a known call that breaks these rules. It is a tripwire, not a proof.
+
+## Privacy and security
+
+- The app has no login, password or API key, and there is none in this code.
+- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, the log and the pictures it can save stay on the PC; it has no code to send them.
+- No picture from a player's PC belongs in this repository. Test windows of the Currency Exchange are drawn by `tools/draw-exchange.py`.
+- Updates come only from the releases of this repository, over a secure connection, and each download is checked against its published SHA-256. Only the owner of the repository can publish one. Pull requests from others never run the release job.
+
+## Status
+
+| Part | State |
+| --- | --- |
+| Read Expedition rewards from a picture | Works on the saved test pictures |
+| Read Ritual rewards from a picture | Works; covered or greyed-out icons often stay "?" |
+| poe.ninja prices | Works for every league poe.ninja lists, current Hardcore by default; at most one download per category per hour |
+| Real sell and buy price from the Currency Exchange window (F6) | Works on drawn windows (`tools/draw-exchange.py`), with points and commas too; tried on two real offers without them |
+| Prices in Exalted or Chaos Orbs | Chosen at the bottom of the window; from one divine on always in divine |
+| Price of any copied item | Works on sample texts; rare, magic and normal gear only opens the trade site in the browser |
+| Installer, and updates that install themselves | Tried on Windows on every push (`try-installer.ps1`); not signed, so Windows warns at the first install |
+| Windows app: labels, item card, panel | Test version, not yet tried in the real game |
+
+Known gaps: the size of stacks in Ritual. The game must run in windowed fullscreen, or the labels cannot show over it.
+
+## Run the tests
+
+Needs the .NET 10 SDK, on Windows or Linux.
+
+```
+dotnet test -c Release
+```
+
+After a change to `data/catalog`, remake the shrunk pictures: `dotnet run --project src/PriceHelper.Cli -- pack data`.
+
+## Install and release
+
+`tools/make-installer.sh <output folder>` works on Linux. It needs `vpk` 1.2.161 (`dotnet tool install vpk`). `updates.txt` beside the app names the place where the app looks for new versions.
+
+To release: raise `<Version>` in `PriceHelper.App.csproj` on `main`. GitHub then tests the app on Windows, makes the installer from that code and publishes it, and installed apps find it there: once at every start, or when the player presses "Find updates".
+
+The app is installed in `%LocalAppData%\PoE2PriceHelperApp`. Settings and prices stay in `%LocalAppData%\Poe2PriceHelper`, which no install or update touches.
+
+## Check a picture
+
+Prints every reward it finds with its current price. Give a Ritual screenshot of the whole screen, or an Expedition list cut out of one:
+
+```
+dotnet run -c Release --project src/PriceHelper.Cli -- "HC Conquerors of Wraeclast" data <cache folder> <picture>
+```
+
+Before other players use the app, prices must come through one small server of our own, as poe.ninja asks of desktop apps.
+
+## Licence
+
+MIT, see `LICENSE`. Borrowed code, data and pictures have their own terms, see `THIRD_PARTY_NOTICES.md`. Pictures and names from the game belong to Grinding Gear Games.
