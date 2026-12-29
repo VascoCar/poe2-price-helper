@@ -39,7 +39,6 @@ internal sealed partial class MainWindow : Window
     private readonly Updater updater = new();
     private readonly SeenPrices seenPrices = new(Path.Combine(Folder, "seen-prices.json"));
     private PriceBook? book;
-    private Loaded? now;
     private uint seenClipboard = Windows.GetClipboardSequenceNumber();
     private nint game;
     private CancellationTokenSource? load;
@@ -58,7 +57,6 @@ internal sealed partial class MainWindow : Window
         PanelBox.SelectedItem = SavedKey("panel-key.txt", "F7");
         CopyShows.IsChecked = Saved("copy-shows.txt") != "no";
         KeepWhere.Text = "Saved in " + Path.Combine(Folder, "pictures") + " and never sent anywhere.";
-        Money.SelectedIndex = Saved("money.txt") == "chaos" ? 1 : 0;
         Categories.ItemsSource = NinjaSource.CategoryNames.Prepend(Everything);
         Categories.SelectedIndex = 0;
         CheckedItems.ItemsSource = seen;
@@ -157,7 +155,7 @@ internal sealed partial class MainWindow : Window
         }
         var category = Categories.SelectedItem as string;
         var listed = text.Length > 0 ? current.Search(text, 200) : current.All.Where(l => category == Everything || l.Category == category);
-        var rows = listed.Select(l => new Row(l.Name, current.Text(l.Price, 1), l.Price, ItemToShow.Of(l, current))).ToArray();
+        var rows = listed.Select(l => new Row(l.Name, current.Text(l.Price, 1), current.ChaosText(l.Price, 1), l.Price, ItemToShow.Of(l, current))).ToArray();
         Items.ItemsSource = rows;
         if (rows.Length > 0)
             Items.ScrollIntoView(rows[0]);
@@ -213,23 +211,6 @@ internal sealed partial class MainWindow : Window
         }
         updateNow = true;
         Close();
-    }
-
-    private bool InChaos => Money.SelectedIndex == 1;
-
-    private void OnMoney(object sender, SelectionChangedEventArgs e)
-    {
-        if (book is not { } current)
-            return;
-        Save("money.txt", InChaos ? "chaos" : "exalted");
-        current.InChaos = InChaos;
-        overlay.Clear(); // these still show the other one
-        card.Clear();
-        List();
-        ShowRate(current);
-        for (int i = 0; i < seen.Count; i++)
-            if (seen[i].Item.Copied is { } item)
-                seen[i] = Line(item, ItemToShow.Of(item, current));
     }
 
     private void TogglePanel()
@@ -340,14 +321,12 @@ internal sealed partial class MainWindow : Window
         // One line per item, the latest on top; some copies are also announced twice.
         if (seen.FirstOrDefault(r => r.Item.Copied == item) is { } before)
             seen.Remove(before);
-        seen.Insert(0, Line(item, shown));
+        seen.Insert(0, new Row(item.Count > 1 ? $"{item.Count} x {item.Title}" : item.Title, shown.Check.Price ?? "no price",
+            shown.Check is { Price: not null, Found: { } found } ? current.ChaosText(found, item.Count) : null, shown.Check.Found, shown));
         NoneChecked.Visibility = Visibility.Collapsed;
         overlay.Clear();
         card.Show(area, Windows.Mouse(), ItemView.Build(shown, current, Card.ContentWidth, () => OpenTrade(item)));
     }
-
-    private static Row Line(CopiedItem item, ItemToShow shown) =>
-        new(item.Count > 1 ? $"{item.Count} x {item.Title}" : item.Title, shown.Check.Price ?? "no price", shown.Check.Found, shown);
 
     // ---- A reward window
 
@@ -506,17 +485,9 @@ internal sealed partial class MainWindow : Window
     private void Use(string name, Loaded loaded)
     {
         book = loaded.Book;
-        book.InChaos = InChaos;
-        now = loaded;
         book.Use(seenPrices.Of(name, DateTimeOffset.Now));
         List();
-        ShowRate(book);
-    }
-
-    private void ShowRate(PriceBook current)
-    {
-        if (now is { } loaded)
-            Status.Text = $"{current.Rate}.  {current.Count} prices from poe.ninja, checked at {loaded.CheckedAt.LocalDateTime:HH:mm} on {loaded.CheckedAt.LocalDateTime:d MMM}"
+        Status.Text = $"{book.Rate}.  {book.Count} prices from poe.ninja, checked at {loaded.CheckedAt.LocalDateTime:HH:mm} on {loaded.CheckedAt.LocalDateTime:d MMM}"
             + (loaded.Missing > 0 ? $". {loaded.Missing} categories did not load, trying again soon" : "");
     }
 

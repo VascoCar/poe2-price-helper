@@ -9,7 +9,8 @@ namespace PriceHelper.Core;
 /// <summary>One price to draw; X and Y are the label's centre, in pixels of the picture.</summary>
 /// <param name="Text">The value of the whole stack, or "?" when the reward or its price is not certain.</param>
 /// <param name="Best">The most valuable reward in the window.</param>
-public sealed record ScreenLabel(int X, int Y, string Text, bool Best);
+/// <param name="Chaos">The same value in Chaos Orbs, drawn smaller; null when there is none.</param>
+public sealed record ScreenLabel(int X, int Y, string Text, bool Best, string? Chaos = null);
 
 /// <summary>Turns one picture of the game into price labels, whichever of the two windows is open.</summary>
 public sealed class ScreenReader(string dataDirectory) : IDisposable
@@ -46,19 +47,20 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
     {
         var found = ritual.Locate(screen) is { } grid ? Ritual(screen, grid, prices) : Expedition(screen, prices);
         decimal best = found.Select(f => f.Value).DefaultIfEmpty(0).Max();
-        return found.Select(f => new ScreenLabel(f.X, f.Y, f.Text, f.Value > 0 && f.Value == best)).ToArray();
+        return found.Select(f => new ScreenLabel(f.X, f.Y, f.Text, f.Value > 0 && f.Value == best, f.Chaos)).ToArray();
     }
 
-    private List<(int X, int Y, string Text, decimal Value)> Ritual(Mat screen, RitualGrid grid, PriceBook prices) =>
+    private List<(int X, int Y, string Text, string? Chaos, decimal Value)> Ritual(Mat screen, RitualGrid grid, PriceBook prices) =>
         ritual.Read(screen, grid)
             .Select(r => (
                 (int)(grid.X + (r.Column + r.Columns / 2.0) * grid.Cell),
                 (int)(grid.Y + (r.Row + r.Rows - .2) * grid.Cell),
                 r.Unsure ? "?" : prices.Label(r.Name, 1),
+                r.Unsure ? null : prices.ChaosLabel(r.Name, 1),
                 r.Unsure ? 0 : prices.Find(r.Name)?.Divine ?? 0))
             .ToList();
 
-    private List<(int X, int Y, string Text, decimal Value)> Expedition(Mat screen, PriceBook prices)
+    private List<(int X, int Y, string Text, string? Chaos, decimal Value)> Expedition(Mat screen, PriceBook prices)
     {
         double scale = screen.Rows / ReferenceHeight;
         double bar = Math.Max(0, (screen.Cols - screen.Rows * WidestAspect) / 2);
@@ -80,6 +82,7 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
                 x,
                 area.Y + (r.Top + r.Bottom) / 2,
                 r.Name is null ? "?" : prices.Label(r.Name, r.Quantity),
+                r.Name is null ? null : prices.ChaosLabel(r.Name, r.Quantity),
                 r.Name is null ? 0 : (prices.Find(r.Name)?.Divine ?? 0) * r.Quantity))
             .ToList();
     }

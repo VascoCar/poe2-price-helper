@@ -13,7 +13,7 @@ public class ScreenReaderTests
     private static PriceBook Prices(params (string Name, double Divine)[] items)
     {
         var book = new PriceBook();
-        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":400},\"primary\":\"divine\"},\"items\":["
+        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":400,\"chaos\":20},\"primary\":\"divine\"},\"items\":["
             + string.Join(',', items.Select((x, i) => $"{{\"id\":\"i{i}\",\"name\":{System.Text.Json.JsonSerializer.Serialize(x.Name)}}}")) + "],\"lines\":["
             + string.Join(',', items.Select((x, i) => FormattableString.Invariant($"{{\"id\":\"i{i}\",\"primaryValue\":{x.Divine}}}"))) + "]}");
         return book;
@@ -52,7 +52,7 @@ public class ScreenReaderTests
         var labels = Reader.Value.Read(screen, Prices(("Runic Alloy", .15), ("Mystic Alloy", .2))); // the list has 2x Runic Alloy
 
         Assert.Equal("120 ex", Assert.Single(labels, l => l.Best).Text);
-        Assert.Contains(labels, l => l.Text == "80 ex");
+        Assert.Contains(labels, l => l is { Text: "80 ex", Chaos: not null });
         Assert.Contains(labels, l => l.Text == "?");
     }
 

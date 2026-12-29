@@ -11,7 +11,7 @@ namespace PriceHelper.App;
 internal sealed class Overlay : System.Windows.Window
 {
     private static readonly Brush Plate = Frozen(Color.FromArgb(225, 18, 18, 20));
-    private static readonly Brush Plain = Frozen(Colors.White), Best = Frozen(Color.FromRgb(120, 230, 120)), Unknown = Frozen(Color.FromRgb(170, 170, 170));
+    private static readonly Brush Plain = Frozen(Colors.White), Best = Frozen(Color.FromRgb(120, 230, 120)), Unknown = Frozen(Color.FromRgb(170, 170, 170)), Chaos = Frozen(Color.FromRgb(214, 196, 150));
 
     private readonly Canvas canvas = new();
     private readonly DispatcherTimer hide = new() { Interval = TimeSpan.FromSeconds(12) };
@@ -50,7 +50,7 @@ internal sealed class Overlay : System.Windows.Window
     {
         Place(game);
         foreach (var label in labels)
-            Add(game, label.X, label.Y, label.Text, label.Best ? Best : label.Text == "?" ? Unknown : Plain, label.Best);
+            Add(game, label.X, label.Y, label.Text, label.Best ? Best : label.Text == "?" ? Unknown : Plain, label.Best, label.Chaos);
     }
 
     /// <summary>One line near the top of the game.</summary>
@@ -74,9 +74,13 @@ internal sealed class Overlay : System.Windows.Window
         hide.Start();
     }
 
-    private void Add(OpenCvSharp.Rect game, int x, int y, string content, Brush colour, bool framed)
+    private void Add(OpenCvSharp.Rect game, int x, int y, string content, Brush colour, bool framed, string? smaller = null)
     {
         double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX, size = Size(game, dpi);
+        var lines = new StackPanel();
+        lines.Children.Add(Text(content, size, colour, FontWeights.SemiBold));
+        if (smaller is not null)
+            lines.Children.Add(new TextBlock { Text = smaller, FontSize = Math.Max(9.5, size * .75), Foreground = Chaos, HorizontalAlignment = HorizontalAlignment.Center, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = Math.Max(9.5, size * .75) * 1.1 });
         var text = new Border
         {
             Background = Plate,
@@ -84,11 +88,12 @@ internal sealed class Overlay : System.Windows.Window
             Padding = new Thickness(size / 3, 0, size / 3, 1),
             BorderThickness = new Thickness(framed ? 1.5 : 0),
             BorderBrush = Best,
-            Child = Text(content, size, colour, FontWeights.SemiBold),
+            Child = lines,
         };
         text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(text, x / dpi - text.DesiredSize.Width / 2);
-        Canvas.SetTop(text, y / dpi - text.DesiredSize.Height / 2);
+        // The second line goes above the place of a single one, so that nothing reaches into the item below.
+        Canvas.SetTop(text, y / dpi - text.DesiredSize.Height / 2 - (smaller is null ? 0 : size * .4));
         canvas.Children.Add(text);
     }
 

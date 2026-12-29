@@ -53,15 +53,8 @@ public sealed class PriceBook
     public decimal ExaltedPerDivine { get; private set; }
     public decimal ChaosPerDivine { get; private set; }
 
-    /// <summary>Prices below one divine are shown in Chaos Orbs instead of Exalted Orbs.</summary>
-    public bool InChaos { get; set; }
-
-    /// <summary>What one divine is worth, such as "1 div = 23 c = 160 ex".</summary>
-    public string Rate => "1 div = " + (Chaos ? $"{Number(ChaosPerDivine)} c = " : "") + $"{Number(ExaltedPerDivine)} ex";
-
-    private bool Chaos => InChaos && ChaosPerDivine > 0;
-
-    private (decimal PerDivine, string Unit) Small => Chaos ? (ChaosPerDivine, " c") : (ExaltedPerDivine, " ex");
+    /// <summary>What one divine is worth, such as "1 div = 160 ex = 23 c".</summary>
+    public string Rate => $"1 div = {Number(ExaltedPerDivine)} ex" + (ChaosPerDivine > 0 ? $" = {Number(ChaosPerDivine)} c" : "");
 
     public Price? Find(string name) => prices.GetValueOrDefault(name) is { } listed ? Seen(listed).Price : seen.GetValueOrDefault(name);
 
@@ -167,13 +160,19 @@ public sealed class PriceBook
     /// <summary>The value of a stack by name, "?" without a price.</summary>
     public string Label(string name, int count) => Find(name) is { } price ? Text(price, count) : "?";
 
-    /// <summary>The value of a stack: divine from 1 divine on, exalted or chaos below.</summary>
+    /// <summary>The value of a stack: divine from 1 divine on, exalted below.</summary>
     public string Text(Price price, int count)
     {
-        decimal total = price.Divine * count, small = total * Small.PerDivine;
-        var text = total >= 1 ? Number(total) + " div" : (small > 0 && small < .01m ? "<0.01" : Number(small)) + Small.Unit;
-        return (price.Thin ? "~" : "") + text;
+        decimal total = price.Divine * count;
+        return (price.Thin ? "~" : "") + (total >= 1 ? Number(total) + " div" : Few(total * ExaltedPerDivine) + " ex");
     }
+
+    /// <summary>The same value in Chaos Orbs, shown smaller beside every price; null without a rate.</summary>
+    public string? ChaosText(Price price, int count) => ChaosPerDivine > 0 ? Few(price.Divine * count * ChaosPerDivine) + " c" : null;
+
+    public string? ChaosLabel(string name, int count) => Find(name) is { } price ? ChaosText(price, count) : null;
+
+    private static string Few(decimal value) => value > 0 && value < .01m ? "<0.01" : Number(value);
 
     /// <summary>Where the daily averages of the week lay, such as "0.52 ex to 0.95 ex"; null when they hardly moved.</summary>
     public string? RangeText(Price price)
@@ -184,11 +183,13 @@ public sealed class PriceBook
         return low == high ? null : $"{low} to {high}";
     }
 
-    /// <summary>The same value in the other currency, or null when it would say nothing new.</summary>
+    /// <summary>What stands beside the price on the card: chaos, and exalted too when the price is in divine.</summary>
     public string? OtherText(Price price, int count)
     {
         decimal total = price.Divine * count;
-        return total >= 1 ? Number(total * Small.PerDivine) + Small.Unit : total >= .05m ? Number(total) + " div" : null;
+        var exalted = total >= 1 ? Few(total * ExaltedPerDivine) + " ex" : null;
+        var both = string.Join(" · ", new[] { exalted, ChaosText(price, count) }.OfType<string>());
+        return both.Length > 0 ? both : null;
     }
 
     // Spelled "sparkline" for exchange items and "sparkLine" for uniques.

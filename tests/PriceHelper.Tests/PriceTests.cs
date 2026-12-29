@@ -34,27 +34,26 @@ public class PriceTests
     public void Shows_the_value_of_the_whole_stack(string name, int count, string label) =>
         Assert.Equal(label, Book().Label(name, count));
 
+    // 20 chaos or 400 exalted for one divine
     [Theory]
-    [InlineData("Orb of Alchemy", 1, "0.05 c")] // 20 chaos or 400 exalted for one divine
-    [InlineData("Orb of Alchemy", 50, "2.5 c")]
-    [InlineData("Orb of Alchemy", 500, "1.3 div")]
-    [InlineData("Doomgate", 1, "2 div")]
-    [InlineData("Unknown Thing", 1, "?")]
-    public void Shows_chaos_instead_of_exalted_when_chosen(string name, int count, string label)
+    [InlineData("Orb of Alchemy", 1, "0.05 c", "0.05 c")]
+    [InlineData("Orb of Alchemy", 50, "2.5 c", "2.5 c")]
+    [InlineData("Doomgate", 1, "40 c", "800 ex · 40 c")]
+    [InlineData("Unknown Thing", 1, null, null)]
+    public void Shows_chaos_beside_the_price(string name, int count, string? chaos, string? card)
     {
         var book = Book();
-        book.InChaos = true;
-        Assert.Equal(label, book.Label(name, count));
-        Assert.Equal("40 c", book.OtherText(book.Find("Doomgate")!, 1));
-        Assert.Equal("1 div = 20 c = 400 ex", book.Rate);
+        Assert.Equal(chaos, book.ChaosLabel(name, count));
+        Assert.Equal(card, book.Find(name) is { } price ? book.OtherText(price, count) : null);
+        Assert.Equal("1 div = 400 ex = 20 c", book.Rate);
     }
 
     [Fact]
-    public void Without_a_chaos_rate_exalted_stays()
+    public void Without_a_chaos_rate_only_exalted_is_shown()
     {
-        var book = new PriceBook { InChaos = true };
+        var book = new PriceBook();
         book.AddExchange(Currency.Replace(",\"chaos\":20", ""));
-        Assert.Equal(("1 ex", "1 div = 400 ex"), (book.Label("Orb of Alchemy", 1), book.Rate));
+        Assert.Equal(("1 ex", null, "1 div = 400 ex"), (book.Label("Orb of Alchemy", 1), book.ChaosLabel("Orb of Alchemy", 1), book.Rate));
     }
 
     // One exalted is about 0.14 chaos, so cheap things need more places.
@@ -62,14 +61,7 @@ public class PriceTests
     [InlineData(0.0018, "0.036 c")]
     [InlineData(0.0001, "<0.01 c")]
     public void Small_chaos_prices_keep_two_digits(double divine, string label) =>
-        Assert.Equal(label, WithChaos().Text(new Price((decimal)divine, false), 1));
-
-    private static PriceBook WithChaos()
-    {
-        var book = Book();
-        book.InChaos = true;
-        return book;
-    }
+        Assert.Equal(label, Book().ChaosText(new Price((decimal)divine, false), 1));
 
     // Volume is given as value: 5 div traded at 30 div each is not even one trade.
     [Theory]
@@ -92,7 +84,7 @@ public class PriceTests
         var omen = Assert.Single(book.All);
         Assert.Equal(("Ritual omens", 40m, 12m), (omen.Category, omen.Price.Traded, omen.Price.Change));
         Assert.Equal([0m, -4.5m, 12m], omen.Price.Week!);
-        Assert.Equal(("200 ex", "0.5 div"), (book.Text(omen.Price, 1), book.OtherText(omen.Price, 1)));
+        Assert.Equal(("200 ex", "10 c"), (book.Text(omen.Price, 1), book.OtherText(omen.Price, 1)));
     }
 
     // The real Hardcore answer behind a wrong looking price: poe.ninja 0.95 ex, the game's ratio 0.25 ex.

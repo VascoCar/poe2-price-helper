@@ -83,13 +83,22 @@
   </Style>
 
   <DataTemplate x:Key="Priced">
-    <Grid Height="34" Margin="0,0,6,0">
+    <Grid Height="36" Margin="0,0,6,0">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="86"/><ColumnDefinition Width="66"/>
       </Grid.ColumnDefinitions>
       <Image Source="{Binding Icon}" MaxWidth="32" MaxHeight="32" HorizontalAlignment="Left"/>
       <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13.5"/>
-      <TextBlock Grid.Column="2" Text="{Binding Price}" VerticalAlignment="Center" TextAlignment="Right" FontWeight="SemiBold" FontSize="13.5"/>
+      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+        <TextBlock Text="{Binding Price}" TextAlignment="Right" FontWeight="SemiBold" FontSize="13.5"/>
+        <TextBlock Text="{Binding Chaos}" TextAlignment="Right" FontSize="11" Foreground="{StaticResource Quiet}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Style.Triggers><DataTrigger Binding="{Binding Chaos}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </StackPanel>
       <TextBlock Grid.Column="3" Text="{Binding Change}" Foreground="{Binding ChangeColour}" VerticalAlignment="Center" TextAlignment="Right" FontSize="12.5"/>
     </Grid>
   </DataTemplate>

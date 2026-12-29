@@ -62,10 +62,11 @@ internal static class Look
 }
 
 /// <summary>One line of a price list on the screen.</summary>
-internal sealed class Row(string name, string price, Price? found, ItemToShow item)
+internal sealed class Row(string name, string price, string? chaos, Price? found, ItemToShow item)
 {
     public string Name => name;
     public string Price => price;
+    public string? Chaos => chaos;
     public string Change => found is null ? "" : Look.Change(found);
     public Brush ChangeColour => found is null ? Look.Quiet : Look.ChangeColour(found);
     public ImageSource? Icon => Look.Icon(item.IconName);

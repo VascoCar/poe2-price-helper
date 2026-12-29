@@ -29,7 +29,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | Read Ritual rewards from a picture | Works; covered or greyed-out icons often stay "?" |
 | poe.ninja prices | Works for every league poe.ninja lists, current Hardcore by default; at most one download per category per hour |
 | Real sell and buy price from the Currency Exchange window (F6) | Works on drawn windows (`tools/draw-exchange.py`), with points and commas too; tried on two real offers without them |
-| Prices in Exalted or Chaos Orbs | Chosen at the bottom of the window; from one divine on always in divine |
+| Prices | In Exalted Orbs, from one divine on in Divine Orbs, with the Chaos value smaller beside it |
 | Price of any copied item | Works on sample texts; rare, magic and normal gear only opens the trade site in the browser |
 | Installer, and updates that install themselves | Tried on Windows on every push (`try-installer.ps1`); not signed, so Windows warns at the first install |
 | Windows app: labels, item card, panel | Test version, not yet tried in the real game |

@@ -63,14 +63,8 @@ Wait-Seconds 1; Press 0x09; Press 0x28; Wait-Seconds 2; Save-Desktop 'panel'
 function Click($x, $y) { [System.Windows.Forms.Cursor]::Position = "$x,$y"; [Try.Keys]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Try.Keys]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Wait-Seconds 2 }
 Click 815 266; Click 800 382; Save-Desktop 'panel-checked'
 Click 922 266; Save-Desktop 'panel-settings'
-# Prices in chaos: in the list, on the lines already checked and on the next card
-Click 1062 797; Press 0x28; Press 0x0D; Wait-Seconds 1; Click 815 266; Save-Desktop 'panel-checked-chaos'
-Click 715 266; Save-Desktop 'panel-chaos'
-if ((Get-Content (Join-Path $env:LOCALAPPDATA 'Poe2PriceHelper/money.txt')) -ne 'chaos') { throw 'Chaos was not chosen.' }
 Press 0x1B; Wait-Seconds 2; Save-Desktop 'panel-closed'
 if ([Try.Keys]::GetForegroundWindow() -ne $game.Handle) { throw 'The game did not get the focus back.' }
-[System.Windows.Forms.Cursor]::Position = '900,400'
-[System.Windows.Forms.Clipboard]::SetText($items['item-currency']); Wait-Seconds 2; Save-Desktop 'item-chaos'
 $game.Close()
 if ($process.HasExited) { throw "The app stopped with code $($process.ExitCode)." }
 Stop-Process -Id $process.Id
