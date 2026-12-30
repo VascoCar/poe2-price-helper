@@ -3,6 +3,7 @@ using PriceHelper.Core.Exchange;
 using PriceHelper.Core.Expedition;
 using PriceHelper.Core.Prices;
 using PriceHelper.Core.Ritual;
+using PriceHelper.Core.Stash;
 
 namespace PriceHelper.Core;
 
@@ -28,6 +29,24 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
     private readonly RitualReader ritual = new(dataDirectory);
     private readonly ExpeditionReader expedition = new(dataDirectory);
     private readonly ExchangeReader exchange = new(dataDirectory, Catalog.Names(dataDirectory));
+    private readonly OwnedReader owned = new(dataDirectory, Catalog.Names(dataDirectory).ToArray());
+
+    /// <summary>What the player has, as far as the Currency Exchange's list shows it; empty when that list is not open.</summary>
+    public IReadOnlyList<OwnedItem> ReadOwned(Mat screen, PriceBook prices) => owned.Read(screen, prices.ExchangeNames);
+
+    /// <summary>The value of each stack in the list, at the right end of its box.</summary>
+    public static IReadOnlyList<ScreenLabel> Labels(IReadOnlyList<OwnedItem> items, PriceBook prices)
+    {
+        decimal Value(OwnedItem item) => item is { Name: { } name, Count: { } count } ? (prices.Find(name)?.Divine ?? 0) * count : 0;
+        decimal best = items.Select(Value).DefaultIfEmpty(0).Max();
+        return items.Select(item =>
+        {
+            var (x, y) = (item.Place.Right - (int)(item.Place.Height * .7), item.Place.Y + item.Place.Height / 2);
+            return item is { Name: { } name, Count: { } count }
+                ? new ScreenLabel(x, y, prices.Label(name, count), best > 0 && Value(item) == best, prices.ChaosLabel(name, count))
+                : new ScreenLabel(x, y, "?", false);
+        }).ToArray();
+    }
 
     /// <summary>The offer on the Currency Exchange; asked when no reward window was found.</summary>
     public ExchangeOffer? ReadExchange(Mat screen) => exchange.Read(screen);
@@ -40,6 +59,7 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
         var prices = new PriceBook();
         Read(noise, prices);
         ReadExchange(noise);
+        ReadOwned(noise, prices);
         Ritual(noise, new RitualGrid(500, 200, 52), prices);
     }
 
@@ -91,5 +111,6 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
     {
         ritual.Dispose();
         exchange.Dispose();
+        owned.Dispose();
     }
 }

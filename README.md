@@ -1,6 +1,6 @@
 # PoE2 price helper
 
-A free desktop app for Path of Exile 2 that shows prices over the game: Ritual and Expedition rewards (F6), any item the player copies (Ctrl+C), and a price list (F7).
+A free desktop app for Path of Exile 2 that shows prices over the game: Ritual and Expedition rewards (F6), any item the player copies (Ctrl+C), what the stacks in the stash are worth (F6), and a price list (F7).
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
@@ -17,7 +17,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 ## Privacy and security
 
 - The app has no login, password or API key, and there is none in this code.
-- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, farm runs, the log and the pictures it can save stay on the PC; it has no code to send them.
+- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, farm runs, the list of the stash, the log and the pictures it can save stay on the PC; it has no code to send them.
 - No picture from a player's PC belongs in this repository. Test windows of the Currency Exchange are drawn by `tools/draw-exchange.py`.
 - Updates come only from the releases of this repository, over a secure connection, and each download is checked against its published SHA-256. Only the owner of the repository can publish one. Pull requests from others never run the release job.
 
@@ -33,6 +33,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | Price of any copied item | Works on sample texts; rare and magic gear has no average price |
 | Similar items for rare and magic gear | The player ticks the prefixes and suffixes that count and loosens their values; the app then opens the official trade site in the browser with that search. Tried on sample texts, not yet on the real site |
 | Farm profit and route tips | The player starts a run and copies the loot (Ctrl+C); the app adds it up, per run and per hour. Tips are from guides for patch 1.0 and our own ideas, not yet tried in the game |
+| Worth of the stash | F6 reads the visible part of the Currency Exchange's list "I Have", page "Owned"; the page Stash adds the parts up, the most valuable stack first. Works on a drawn window in several sizes; the 36 names and numbers of one real picture were right. GGG's API gives no PoE2 stashes, so gear and uniques are checked one by one with Ctrl+C |
 | Installer, and updates that install themselves | Tried on Windows on every push (`try-installer.ps1`); not signed, so Windows warns at the first install |
 | Windows app: labels, item card, panel | Test version, not yet tried in the real game |
 

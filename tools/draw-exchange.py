@@ -74,3 +74,25 @@ window("sell-1-37.69", exalted, orb, "1", "37.69")
 window("buy-2.48-1", orb, exalted, "2.48", "1")
 window("sell-13,570-1", exalted, ("Mirror of", "Kalandra"), "13,570", "1")
 window("sell-10-869", exalted, orb, "10", "869")
+
+
+# The list that opens under "I Have", on its page "Owned": three boxes in a row, with how many the player has in the corner.
+def owned(name, items):
+    rows = (len(items) + 2) // 3
+    picture = Image.new("RGB", (930 * FINE, (70 + 63 * rows) * FINE), (92, 90, 86))
+    draw = ImageDraw.Draw(picture)
+    write(draw, 465, 36, "Runes", small_caps, 24, (190, 185, 175), "ms")
+    for i, (count, lines) in enumerate(items):
+        x, y = 20 + 297 * (i % 3), 50 + 63 * (i // 3)
+        draw.rectangle([v * FINE for v in (x, y, x + 287, y + 53)], fill=(50, 47, 44), outline=(150, 140, 110), width=FINE)
+        draw.rectangle([v * FINE for v in (x + 1, y + 1, x + 52, y + 52)], fill=(18, 17, 16))
+        draw.ellipse([v * FINE for v in (x + 5, y + 5, x + 49, y + 49)], fill=(40, 50, 90), outline=(120, 190, 250), width=2 * FINE)
+        write(draw, x + 1, y + 16, str(count), regular, 17.5, (255, 255, 255))
+        for j, line in enumerate(lines):
+            write(draw, x + 56, y + (33 if len(lines) == 1 else 21 + 25 * j), line, regular, 23, (250, 235, 180))
+    shrink(picture).save(os.path.join(root, "tests", "fixtures", "exchange", name + ".png"))
+
+
+owned("owned", [(3, ("Lesser Glacial Rune",)), (11, ("Greater Mind Rune",)), (250, ("Greater Inspiration", "Rune")),
+    (4, ("Robust Rune",)), (5, ("Greater Robust Rune",)), (68, ("Omen of the", "Sovereign")),
+    (1, ("Warding Rune of", "Courage")), (97, ("Exalted Orb",)), (1234, ("Orb of Transmutation",)), (2, ("Omen of the Liege",))])

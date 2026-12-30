@@ -48,6 +48,7 @@ public sealed class PriceBook
     private sealed record Unique(string Name, string Base, string? Variant, bool Corrupted, Price Price);
 
     private readonly List<Unique> uniques = [];
+    private readonly List<string> exchangeNames = [];
 
     public int Count => prices.Count;
     public decimal ExaltedPerDivine { get; private set; }
@@ -84,6 +85,9 @@ public sealed class PriceBook
 
     /// <summary>Everything with a price, dearest first.</summary>
     public IEnumerable<Listed> All => prices.Values.Select(Seen).OrderByDescending(p => p.Price.Divine);
+
+    /// <summary>Everything traded on the Currency Exchange, by name.</summary>
+    public IEnumerable<string> ExchangeNames => exchangeNames;
 
     /// <summary>The same unique on the same base, corrupted or not; else the usual one of that name.</summary>
     public Price? FindUnique(string name, string? type, bool corrupted) =>
@@ -125,6 +129,7 @@ public sealed class PriceBook
             var id = line!["id"]!.GetValue<string>();
             if (names.TryGetValue(id, out var name) && line["primaryValue"] is { } value)
             {
+                exchangeNames.Add(name);
                 decimal each = value.GetValue<decimal>();
                 decimal? worth = line["volumePrimaryValue"]?.GetValue<decimal>();
                 decimal? traded = each > 0 ? worth / each : null;

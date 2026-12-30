@@ -46,11 +46,14 @@ internal sealed class Overlay : System.Windows.Window
     }
 
     /// <param name="game">Where the game's picture lies, in screen pixels.</param>
-    public void Show(OpenCvSharp.Rect game, IReadOnlyList<ScreenLabel> labels)
+    /// <param name="line">Said near the top of the game besides.</param>
+    public void Show(OpenCvSharp.Rect game, IReadOnlyList<ScreenLabel> labels, string? line = null)
     {
         Place(game);
         foreach (var label in labels)
             Add(game, label.X, label.Y, label.Text, label.Best ? Best : label.Text == "?" ? Unknown : Plain, label.Best, label.Chaos);
+        if (line is not null)
+            Add(game, game.Width / 2, game.Height / 24, line, Plain, false);
     }
 
     /// <summary>One line near the top of the game.</summary>

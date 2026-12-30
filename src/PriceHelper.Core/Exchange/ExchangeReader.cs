@@ -1,5 +1,4 @@
 using OpenCvSharp;
-using PriceHelper.Core.Expedition;
 
 namespace PriceHelper.Core.Exchange;
 
@@ -14,12 +13,9 @@ public sealed class ExchangeReader : IDisposable
     private const double WindowWidth = 1041, MinimumAnchorScore = .72;
     private const int CoarseHeight = 720;
     private static readonly Rect Ratio = new(-57, 29, 246, 26), WantName = new(-360, 74, 230, 54), HaveName = new(307, 74, 213, 54);
-    private const int NameLine = 27;
-    private const float MinimumConfidence = 85;
 
     private readonly Mat anchor;
-    private readonly LineReader reader;
-    private readonly NameMatcher names;
+    private readonly ItemNameReader names;
     private readonly RatioReader ratio;
 
     public ExchangeReader(string dataDirectory, IEnumerable<string> itemNames)
@@ -28,8 +24,7 @@ public sealed class ExchangeReader : IDisposable
         anchor = Cv2.ImRead(file, ImreadModes.Grayscale);
         if (anchor.Empty())
             throw new FileNotFoundException("Missing picture.", file);
-        reader = new LineReader(Path.Combine(dataDirectory, "expedition", "text_model.bin"));
-        names = new NameMatcher(itemNames);
+        names = new ItemNameReader(dataDirectory, itemNames);
         ratio = new RatioReader(Path.Combine(dataDirectory, "ui", "exchange-digits.png"));
     }
 
@@ -89,23 +84,7 @@ public sealed class ExchangeReader : IDisposable
         return area.Intersect(new Rect(0, 0, picture.Cols, picture.Rows)) == area ? area : null;
     }
 
-    // A long name takes two lines, a short one stands in the middle.
-    private string? Name(Mat picture, Place at, Rect box)
-    {
-        var one = Line(new Rect(box.X, box.Y + (box.Height - NameLine) / 2, box.Width, NameLine));
-        var two = Line(new Rect(box.X, box.Y, box.Width, NameLine)) is { } upper && Line(new Rect(box.X, box.Y + NameLine, box.Width, NameLine)) is { } lower ? upper + " " + lower : null;
-        var (single, wrapped) = (one is null ? null : names.Find(one), two is null ? null : names.Find(two));
-        return single is not null && wrapped is not null && single != wrapped ? null : single ?? wrapped;
-
-        string? Line(Rect line)
-        {
-            if (On(picture, at, line) is not { } area)
-                return null;
-            using var part = new Mat(picture, area);
-            var (text, confidence) = reader.Read(part);
-            return confidence >= MinimumConfidence ? text : null;
-        }
-    }
+    private string? Name(Mat picture, Place at, Rect box) => On(picture, at, box) is { } area ? names.Read(picture, area) : null;
 
     private (string First, string Second)? ReadRatio(Mat picture, Place at)
     {
