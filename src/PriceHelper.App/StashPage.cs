@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using PriceHelper.Core.Exchange;
 using PriceHelper.Core.Prices;
 using PriceHelper.Core.Stash;
 
@@ -61,9 +62,12 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
 
         decimal before = 0;
         string? title = null;
-        foreach (var line in lines)
+        // Prices are counted in money, so it is not for sale.
+        bool IsMoney(StashLine line) => SeenPrices.Monies.Contains(line.Item.Name);
+        decimal goods = lines.Where(l => !IsMoney(l)).Sum(l => l.Divine);
+        foreach (var line in lines.OrderBy(l => l.Price is null ? 2 : IsMoney(l) ? 1 : 0))
         {
-            var part = line.Price is null ? "No price in this league" : before < all * MostOfIt ? "Sell these first: most of the value" : "The rest";
+            var part = line.Price is null ? "No price in this league" : IsMoney(line) ? "Your money" : before < goods * MostOfIt ? "Sell these first: most of the value" : "The rest";
             if (part != title)
                 Add(title = part, 13.5, Look.Gold, 18, FontWeights.SemiBold);
             page.Children.Add(Row(name, line, prices));

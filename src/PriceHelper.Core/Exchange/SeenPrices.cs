@@ -13,7 +13,7 @@ public sealed class SeenPrices
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
 
     // What prices are counted in. What these cost in each other moves little and poe.ninja knows it well.
-    private static readonly string[] Monies = ["Exalted Orb", "Chaos Orb", "Divine Orb"];
+    public static readonly string[] Monies = ["Exalted Orb", "Chaos Orb", "Divine Orb"];
 
     // A reading further off than this from poe.ninja is taken for a misreading. Below 10, because a
     // decimal point that was not seen makes a price ten times too high or too low.
