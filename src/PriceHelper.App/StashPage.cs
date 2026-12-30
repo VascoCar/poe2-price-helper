@@ -1,0 +1,147 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using PriceHelper.Core.Prices;
+using PriceHelper.Core.Stash;
+
+namespace PriceHelper.App;
+
+/// <summary>Stash: what the player has, and what it surely sells for.</summary>
+internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<string?> league, Action<string> tell)
+{
+    private readonly StackPanel page = new() { Margin = new Thickness(22, 16, 22, 16) };
+
+    public UIElement Build()
+    {
+        Draw();
+        return new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+    }
+
+    /// <summary>Takes over a list just read. Says what is still open.</summary>
+    public string Take(IReadOnlyList<OwnedItem> read, PriceBook prices)
+    {
+        if (league() is not { } name)
+            return "";
+        Change(() => stash.Take(name, read, DateTimeOffset.Now));
+        int unread = read.Count(r => r.Name is null || r.Count is null);
+        int open = stash.Of(name, prices).Count(l => l.Trust == Trust.Unchecked);
+        return "Added to your stash list. Scroll down and press again for more"
+            + (open > 0 ? $". {open} have no sure price" : "") + (unread > 0 ? $". {unread} could not be read" : "");
+    }
+
+    public void Draw()
+    {
+        page.Children.Clear();
+        if (book() is not { } prices || league() is not { } name)
+        {
+            Add("Loading prices...", 13, Look.Quiet, 0);
+            return;
+        }
+        var lines = stash.Of(name, prices);
+        if (lines.Count == 0)
+        {
+            Add("See what your stash is worth", 18, Look.Ink, 0, FontWeights.SemiBold);
+            Steps();
+            return;
+        }
+        var head = new DockPanel();
+        var again = new Button { Content = "Start again", Style = (Style)Application.Current.FindResource("Push"), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Empties this list. Nothing changes in the game." };
+        again.Click += (_, _) => Change(() => stash.Clear(name));
+        DockPanel.SetDock(again, Dock.Right);
+        head.Children.Add(again);
+        var priced = lines.Where(l => l.Trust is Trust.Confirmed or Trust.Estimate).ToArray();
+        int kinds = lines.Count(l => l.Trust != Trust.Money);
+        var sum = new StackPanel();
+        sum.Children.Add(ItemView.Text(priced.Length == 0 ? "No price known" : "~" + Money(prices, priced.Sum(l => l.Divine)), 24, Look.Gold, FontWeights.Bold));
+        sum.Children.Add(ItemView.Text($"{priced.Length} of {kinds} kinds of items have a price. Only those are counted, without your Exalted, Chaos and Divine Orbs.", 12, Look.Quiet));
+        head.Children.Add(sum);
+        page.Children.Add(head);
+
+        Group(priced, "Worth most", "~ is an estimate from poe.ninja's trades, with spikes left out. What you get can be less, so look at the ratio in the game when you sell.");
+        Group(lines.Where(l => l.Trust == Trust.Unchecked), "No sure price", "Few or no trades, and they do not agree.");
+        Group(lines.Where(l => l.Trust == Trust.Money), "Your money", null);
+        Add("If you want the exact price", 13.5, Look.Gold, 18, FontWeights.SemiBold);
+        Add("On the Currency Exchange, put the item under \"I Have\" and Exalted Orbs under \"I Want\", then press the reading key. That price then counts for an hour.", 13, Look.Ink, 6);
+        Add("An item you have sold stays here until you remove it or start again.", 11.5, Look.Quiet, 8);
+        Add("Read more of your stash", 13.5, Look.Gold, 16, FontWeights.SemiBold);
+        Steps();
+
+        void Group(IEnumerable<StashLine> group, string title, string? about)
+        {
+            if (!group.Any())
+                return;
+            Add(title, 13.5, Look.Gold, 18, FontWeights.SemiBold);
+            if (about is not null)
+                Add(about, 12, Look.Quiet, 2);
+            foreach (var line in group)
+                page.Children.Add(Row(name, line, prices));
+        }
+    }
+
+    private void Steps()
+    {
+        Add("1.  Open the Currency Exchange, click \"I Have\" and choose \"Owned\".", 13, Look.Ink, 6);
+        Add("2.  Press the reading key (F6 unless you changed it). Every stack in view is listed here.", 13, Look.Ink, 4);
+        Add("3.  Scroll down and press it again, until you have seen everything. Nothing is counted twice.", 13, Look.Ink, 4);
+        Add("Gear and uniques are not on that list. For those, point at the item in your stash and press Ctrl+C.", 12, Look.Quiet, 8);
+    }
+
+    private UIElement Row(string name, StashLine line, PriceBook prices)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var remove = new Button { Content = "✕", Style = (Style)Application.Current.FindResource("Small"), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Remove from this list" };
+        remove.Click += (_, _) => Change(() => stash.Remove(name, line.Item.Name));
+        Right(remove);
+        if (line.Trust == Trust.Unchecked)
+            Right(Beside(line.Price?.Traded is { } traded ? $"about {Math.Ceiling(traded):0} traded lately" : "no trades known", 12, Look.Quiet, 160));
+        else if (line.Price is { } price)
+        {
+            Right(Beside(prices.ChaosText(price, line.Item.Count) ?? "", 12, Look.Quiet, 74));
+            Right(Beside(prices.Text(price, line.Item.Count), 13.5, Look.Ink, 86, FontWeights.SemiBold));
+            Right(Beside(line.Item.Count > 1 ? prices.Text(price, 1) + " each" : "", 12, Look.Quiet, 110));
+            if (price.SoldAt is { } at)
+                Right(Beside("seen " + at.LocalDateTime.ToString("HH:mm"), 12, Look.Quiet, 80));
+        }
+        if (Look.Icon(line.Item.Name) is { } icon)
+            row.Children.Add(new Image { Source = icon, Width = 26, Height = 26, Margin = new Thickness(0, 0, 10, 0) });
+        var title = ItemView.Text($"{line.Item.Count} x {line.Item.Name}", 13, Look.Ink);
+        title.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(title);
+        return row;
+
+        void Right(UIElement part)
+        {
+            DockPanel.SetDock(part, Dock.Right);
+            row.Children.Add(part);
+        }
+    }
+
+    private static TextBlock Beside(string text, double size, System.Windows.Media.Brush colour, double width, FontWeight? weight = null)
+    {
+        var block = ItemView.Text(text, size, colour, weight);
+        (block.Width, block.TextAlignment, block.VerticalAlignment) = (width, TextAlignment.Right, VerticalAlignment.Center);
+        return block;
+    }
+
+    private void Change(Action change)
+    {
+        try
+        {
+            change();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            tell("The list could not be saved: " + e.Message);
+        }
+        Draw();
+    }
+
+    private static string Money(PriceBook prices, decimal divine) => prices.Amount(divine);
+
+    private void Add(string text, double size, System.Windows.Media.Brush colour, double above, FontWeight? weight = null)
+    {
+        var block = ItemView.Text(text, size, colour, weight);
+        block.Margin = new Thickness(0, above, 0, 0);
+        page.Children.Add(block);
+    }
+}

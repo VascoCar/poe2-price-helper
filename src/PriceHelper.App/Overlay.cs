@@ -46,11 +46,14 @@ internal sealed class Overlay : System.Windows.Window
     }
 
     /// <param name="game">Where the game's picture lies, in screen pixels.</param>
-    public void Show(OpenCvSharp.Rect game, IReadOnlyList<ScreenLabel> labels)
+    /// <param name="line">Said near the top of the game besides.</param>
+    public void Show(OpenCvSharp.Rect game, IReadOnlyList<ScreenLabel> labels, string? line = null)
     {
         Place(game);
         foreach (var label in labels)
-            Add(game, label.X, label.Y, label.Text, label.Best ? Best : label.Text == "?" ? Unknown : Plain, label.Best, label.Chaos);
+            Add(game, label.X, label.Y, label.Text, label.Best ? Best : !label.Priced ? Unknown : Plain, label.Best, label.Chaos, label.Priced);
+        if (line is not null)
+            Add(game, game.Width / 2, game.Height / 24, line, Plain, false);
     }
 
     /// <summary>One line near the top of the game.</summary>
@@ -74,11 +77,14 @@ internal sealed class Overlay : System.Windows.Window
         hide.Start();
     }
 
-    private void Add(OpenCvSharp.Rect game, int x, int y, string content, Brush colour, bool framed, string? smaller = null)
+    private void Add(OpenCvSharp.Rect game, int x, int y, string content, Brush colour, bool framed, string? smaller = null, bool priced = true)
     {
         double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX, size = Size(game, dpi);
         var lines = new StackPanel();
-        lines.Children.Add(Text(content, size, colour, FontWeights.SemiBold));
+        // Words go below each other: in Ritual one square is hardly wider than a price.
+        var words = Text(priced ? content : content.Replace(' ', '\n'), priced ? size : size * .75, colour, FontWeights.SemiBold);
+        words.TextAlignment = TextAlignment.Center;
+        lines.Children.Add(words);
         if (smaller is not null)
             lines.Children.Add(new TextBlock { Text = smaller, FontSize = Math.Max(9.5, size * .75), Foreground = Chaos, HorizontalAlignment = HorizontalAlignment.Center, LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = Math.Max(9.5, size * .75) * 1.1 });
         var text = new Border

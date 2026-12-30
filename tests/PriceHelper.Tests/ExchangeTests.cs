@@ -41,7 +41,7 @@ public class ExchangeTests
             using var screen = new Mat(height, width, MatType.CV_8UC3, new Scalar(20, 24, 30));
             using (var place = new Mat(screen, new Rect(x, y, sized.Cols, sized.Rows)))
                 sized.CopyTo(place);
-            Assert.True(new ExchangeOffer(want, have, first, second) == Reader.Value.ReadExchange(screen), $"{width}x{height} at {scale}: {Reader.Value.ReadExchange(screen)}");
+            Assert.True(new ExchangeOffer(want, have, first, second, true) == Reader.Value.ReadExchange(screen), $"{width}x{height} at {scale}: {Reader.Value.ReadExchange(screen)}");
         }
     }
 
@@ -56,7 +56,7 @@ public class ExchangeTests
 
     [Theory]
     [InlineData(Exalted, Orb, "1", "4", true, "0.25 ex")] // what the player saw: four for one exalted
-    [InlineData(Orb, Exalted, "1", "1", false, "~0.95 ex")] // buying says nothing about selling
+    [InlineData(Orb, Exalted, "1", "1", false, "few trades")] // buying says nothing about selling
     [InlineData("Divine Orb", "Mirror of Kalandra", "1.250", "1", true, "1250 div")] // a point that parts thousands
     public void The_sell_price_seen_in_the_game_goes_first(string want, string have, string first, string second, bool selling, string label)
     {
@@ -75,14 +75,25 @@ public class ExchangeTests
     public void Doubtful_offers_are_left_out(string want, string have, string first, string second) =>
         Assert.Null(SeenPrices.From(new(want, have, first, second), Book(), "L", Now));
 
+    // An average of a few trades can be far off itself: 15 exalted for what the game buys for one.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void A_ratio_read_twice_goes_before_an_average_of_few_trades(bool twice, int used)
+    {
+        var book = Book();
+        Assert.True(book.Average(Orb)!.Thin);
+        Assert.Equal(used, SeenPrices.From(new(Exalted, Orb, "1", "15", twice), book, "L", Now) is null ? 0 : 1);
+    }
+
     [Fact]
-    public void Seen_prices_are_kept_for_a_day_and_per_league()
+    public void Seen_prices_are_kept_for_an_hour_and_per_league()
     {
         var file = Path.Combine(Directory.CreateTempSubdirectory().FullName, "seen.json");
         new SeenPrices(file).Add(new("L", Orb, true, .25m, Exalted, Now));
         var again = new SeenPrices(file);
-        Assert.Single(again.Of("L", Now.AddHours(23)));
-        Assert.Empty(again.Of("L", Now.AddHours(25)));
+        Assert.Single(again.Of("L", Now.AddMinutes(55)));
+        Assert.Empty(again.Of("L", Now.AddMinutes(65)));
         Assert.Empty(again.Of("Other", Now));
     }
 

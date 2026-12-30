@@ -1,6 +1,6 @@
 # PoE2 price helper
 
-A free desktop app for Path of Exile 2 that shows prices over the game: Ritual and Expedition rewards (F6), any item the player copies (Ctrl+C), and a price list (F7).
+A free desktop app for Path of Exile 2 that shows prices over the game: Ritual and Expedition rewards (F6), any item the player copies (Ctrl+C), what the stacks in the stash are worth (F6), and a price list (F7).
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
@@ -17,7 +17,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 ## Privacy and security
 
 - The app has no login, password or API key, and there is none in this code.
-- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, farm runs, the log and the pictures it can save stay on the PC; it has no code to send them.
+- It asks poe.ninja for prices and GitHub for new versions. It sends nothing about the player. Settings, prices, farm runs, the list of the stash, the log and the pictures it can save stay on the PC; it has no code to send them.
 - No picture from a player's PC belongs in this repository. Test windows of the Currency Exchange are drawn by `tools/draw-exchange.py`.
 - Updates come only from the releases of this repository, over a secure connection, and each download is checked against its published SHA-256. Only the owner of the repository can publish one. Pull requests from others never run the release job.
 
@@ -28,11 +28,13 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | Read Expedition rewards from a picture | Works on the saved test pictures |
 | Read Ritual rewards from a picture | Works; covered or greyed-out icons often stay "?" |
 | poe.ninja prices | Works for every league poe.ninja lists, current Hardcore by default; at most one download per category per hour |
-| Real sell and buy price from the Currency Exchange window (F6) | Works on drawn windows (`tools/draw-exchange.py`), with points and commas too; tried on two real offers without them |
+| Real sell and buy price from the Currency Exchange window (F6) | Works on drawn windows (`tools/draw-exchange.py`), with points and commas too; tried on four real offers without them. The ratio stands in the window twice; when both readings agree it goes before any estimate from few trades |
+| Which prices are shown | The same rule everywhere (Ritual, Expedition, copied items, price list, farms, stash): a sell price the player saw in the game counts for an hour, because prices can double or halve in a few hours; everything else is an estimate, shown with "~". With many trades that is today's average. With few trades, or when today jumps, it is the middle of the lowest and highest day of the week, without the days more than 1.5 times away from the others. Tried on 414 rarely traded Hardcore items: 347 get a price, typically 1.3 times off the next day, and more than twice too high for about 5 % of them. When fewer than four days agree there is no price, only "few trades". An item with fewer than five pieces traded lately is never marked as the best |
 | Prices | In Exalted Orbs, from one divine on in Divine Orbs, with the Chaos value smaller beside it |
 | Price of any copied item | Works on sample texts; rare and magic gear has no average price |
 | Similar items for rare and magic gear | The player ticks the prefixes and suffixes that count and loosens their values; the app then opens the official trade site in the browser with that search. Tried on sample texts, not yet on the real site |
 | Farm profit and route tips | The player starts a run and copies the loot (Ctrl+C); the app adds it up, per run and per hour. Tips are from guides for patch 1.0 and our own ideas, not yet tried in the game |
+| Worth of the stash | F6 reads the visible part of the Currency Exchange's list "I Have", page "Owned", and the page Stash adds the parts up. Estimates count too and carry "~"; what has no sure price is listed apart and not counted. Works on a drawn window in several sizes; the 36 names and numbers of one real picture were right. GGG's API gives no PoE2 stashes, so gear and uniques are checked one by one with Ctrl+C |
 | Installer, and updates that install themselves | Tried on Windows on every push (`try-installer.ps1`); not signed, so Windows warns at the first install |
 | Windows app: labels, item card, panel | Test version, not yet tried in the real game |
 

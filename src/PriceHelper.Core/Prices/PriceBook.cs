@@ -3,7 +3,20 @@ using System.Text.Json.Nodes;
 
 namespace PriceHelper.Core.Prices;
 
-/// <param name="Thin">Few offers or trades, so the price can mislead; shown with "~".</param>
+/// <summary>How far a price can be trusted.</summary>
+public enum Trust
+{
+    /// <summary>The player saw this sell price in the game within the hour.</summary>
+    Confirmed,
+    /// <summary>From many trades or offers, or from few trades that agree over the week; shown with "~".</summary>
+    Estimate,
+    /// <summary>Few trades or offers and no steady week. Such an average has been nine times too high, so it is never shown as a price.</summary>
+    Unchecked,
+    /// <summary>What prices are counted in.</summary>
+    Money,
+}
+
+/// <param name="Thin">Few offers or trades, so the price can mislead.</param>
 /// <param name="OnSale">Offers of a unique.</param>
 /// <param name="Traded">Pieces of an exchange item traded lately.</param>
 /// <param name="Week">Change in percent since a week ago, day by day; days without a price are left out.</param>
@@ -15,18 +28,45 @@ public sealed record Price(decimal Divine, bool Thin, int? OnSale = null, decima
     /// <summary>What one costs to buy, in divine, when the player looked it up in the game.</summary>
     public decimal? BuyDivine { get; init; }
 
-    public decimal? Change => Week is { Count: > 1 } ? Week[^1] : null;
+    public bool IsMoney { get; init; }
 
-    /// <summary>Lowest and highest daily average of the week, or null when they cannot be told.</summary>
-    public (Price Low, Price High)? Range
+    /// <summary>What the item usually cost this week, spikes left out, when the price was made from that; else null.</summary>
+    public Usual? Usual { get; init; }
+
+    public Trust Trust => IsMoney ? Trust.Money : SoldAt is not null ? Trust.Confirmed : Thin && Usual is null ? Trust.Unchecked : Trust.Estimate;
+
+    /// <summary>Hardly anyone buys it now, so it is never marked as the best, however high the price. Chosen, not measured.</summary>
+    public bool HardToSell => SoldAt is null && !IsMoney && Traded < 5;
+
+    public decimal? Change => Week is { Count: > 1 } ? Week[^1] : null;
+}
+
+/// <summary>The lowest and highest day of a week, in divine, without the days that jumped away from the others.</summary>
+public sealed record Usual(decimal Low, decimal High)
+{
+    // Measured on rarely traded Hardcore items (2026-12-30), telling the seventh day from the six before: 347 of 414 get a price, typically
+    // 1.3 times off, and more than twice too high for 5 % of them.
+    private const decimal Jump = 1.5m;
+    private const int Agreeing = 4;
+
+    public decimal Middle => (Low + High) / 2;
+
+    public bool Holds(decimal price) => price >= Low / Jump && price <= High * Jump;
+
+    /// <param name="today">The price of the last day.</param>
+    /// <param name="week">Change in percent since the start of the week, day by day, today last.</param>
+    /// <returns>null when too few days agree.</returns>
+    public static Usual? Of(decimal today, IReadOnlyList<decimal> week)
     {
-        get
-        {
-            if (Week is not { Count: > 1 } || Week.Any(w => w <= -100))
-                return null;
-            decimal unit = Divine / (100 + Week[^1]);
-            return (this with { Divine = unit * (100 + Week.Min()) }, this with { Divine = unit * (100 + Week.Max()) });
-        }
+        if (week.Count < Agreeing || week[^1] <= -100)
+            return null;
+        decimal start = today / (1 + week[^1] / 100);
+        var days = week.Select(change => start * (1 + change / 100)).Where(d => d > 0).Order().ToArray();
+        if (days.Length < Agreeing)
+            return null;
+        decimal middle = days[(days.Length - 1) / 2];
+        var near = days.Where(d => d >= middle / Jump && d <= middle * Jump).ToArray();
+        return near.Length >= Agreeing ? new(near[0], near[^1]) : null;
     }
 }
 
@@ -48,6 +88,7 @@ public sealed class PriceBook
     private sealed record Unique(string Name, string Base, string? Variant, bool Corrupted, Price Price);
 
     private readonly List<Unique> uniques = [];
+    private readonly List<string> exchangeNames = [];
 
     public int Count => prices.Count;
     public decimal ExaltedPerDivine { get; private set; }
@@ -82,8 +123,11 @@ public sealed class PriceBook
 
     private Listed Seen(Listed listed) => seen.TryGetValue(listed.Name, out var price) ? listed with { Price = price } : listed;
 
-    /// <summary>Everything with a price, dearest first.</summary>
-    public IEnumerable<Listed> All => prices.Values.Select(Seen).OrderByDescending(p => p.Price.Divine);
+    /// <summary>Everything poe.ninja lists, dearest first; what has too few trades for a price comes last.</summary>
+    public IEnumerable<Listed> All => prices.Values.Select(Seen).OrderBy(p => p.Price.Trust == Trust.Unchecked).ThenByDescending(p => p.Price.Divine);
+
+    /// <summary>Everything traded on the Currency Exchange, by name.</summary>
+    public IEnumerable<string> ExchangeNames => exchangeNames;
 
     /// <summary>The same unique on the same base, corrupted or not; else the usual one of that name.</summary>
     public Price? FindUnique(string name, string? type, bool corrupted) =>
@@ -108,7 +152,8 @@ public sealed class PriceBook
         return words.Length == 0 ? [] : prices
             .Where(p => words.All(w => p.Key.Contains(w, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(p => p.Key.StartsWith(text.Trim(), StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(p => p.Value.Price.Divine)
+            .ThenBy(p => Seen(p.Value).Price.Trust == Trust.Unchecked)
+            .ThenByDescending(p => Seen(p.Value).Price.Divine)
             .Take(most).Select(p => Seen(p.Value)).ToArray();
     }
 
@@ -125,10 +170,17 @@ public sealed class PriceBook
             var id = line!["id"]!.GetValue<string>();
             if (names.TryGetValue(id, out var name) && line["primaryValue"] is { } value)
             {
+                exchangeNames.Add(name);
                 decimal each = value.GetValue<decimal>();
                 decimal? worth = line["volumePrimaryValue"]?.GetValue<decimal>();
                 decimal? traded = each > 0 ? worth / each : null;
-                prices.TryAdd(name, new(name, category, new(id == "divine" ? 1 : each * answer.ToDivine, traded < FewTraded || worth * answer.ToDivine < LittleTraded, null, traded, Week(line))));
+                decimal today = id == "divine" ? 1 : each * answer.ToDivine;
+                bool thin = traded < FewTraded || worth * answer.ToDivine < LittleTraded, money = Exchange.SeenPrices.Monies.Contains(name);
+                // Many trades make today's average good. With few, or on a day that jumps, the week's usual price counts.
+                var usual = !money && Week(line) is { } week && EndsToday(line) ? Usual.Of(today, week) : null;
+                if (!thin && usual?.Holds(today) == true)
+                    usual = null;
+                prices.TryAdd(name, new(name, category, new(usual?.Middle ?? today, thin, null, traded, Week(line)) { IsMoney = money, Usual = usual }));
             }
         }
     }
@@ -157,35 +209,32 @@ public sealed class PriceBook
         static int Listings(JsonNode line) => line["listingCount"]?.GetValue<int>() ?? 0;
     }
 
-    /// <summary>The value of a stack by name, "?" without a price.</summary>
+    /// <summary>The value of a stack by name, "?" when nothing is known of it.</summary>
     public string Label(string name, int count) => Find(name) is { } price ? Text(price, count) : "?";
 
-    /// <summary>The value of a stack: divine from 1 divine on, exalted below.</summary>
-    public string Text(Price price, int count)
-    {
-        decimal total = price.Divine * count;
-        return (price.Thin ? "~" : "") + (total >= 1 ? Number(total) + " div" : Few(total * ExaltedPerDivine) + " ex");
-    }
+    /// <summary>The value of a stack, with "~" when it is an estimate. Too few trades: says so and gives no number.</summary>
+    public string Text(Price price, int count) =>
+        price.Trust == Trust.Unchecked ? price.OnSale is null ? "few trades" : "few on sale"
+        : (price.Trust == Trust.Estimate ? "~" : "") + Amount(price.Divine * count);
 
-    /// <summary>The same value in Chaos Orbs, shown smaller beside every price; null without a rate.</summary>
-    public string? ChaosText(Price price, int count) => ChaosPerDivine > 0 ? Few(price.Divine * count * ChaosPerDivine) + " c" : null;
+    /// <summary>The same, or null when there is no price to trust.</summary>
+    public string? Known(Price price, int count) => price.Trust == Trust.Unchecked ? null : Text(price, count);
+
+    /// <summary>An amount: divine from 1 divine on, exalted below.</summary>
+    public string Amount(decimal divine) => divine >= 1 ? Number(divine) + " div" : Few(divine * ExaltedPerDivine) + " ex";
+
+    /// <summary>The same value in Chaos Orbs, shown smaller beside every price; null without a rate or a price to trust.</summary>
+    public string? ChaosText(Price price, int count) => ChaosPerDivine > 0 && price.Trust != Trust.Unchecked ? Few(price.Divine * count * ChaosPerDivine) + " c" : null;
 
     public string? ChaosLabel(string name, int count) => Find(name) is { } price ? ChaosText(price, count) : null;
 
     private static string Few(decimal value) => value > 0 && value < .01m ? "<0.01" : Number(value);
 
-    /// <summary>Where the daily averages of the week lay, such as "0.52 ex to 0.95 ex"; null when they hardly moved.</summary>
-    public string? RangeText(Price price)
-    {
-        if (price.Range is not { } range)
-            return null;
-        string low = Text(range.Low with { Thin = false }, 1), high = Text(range.High with { Thin = false }, 1);
-        return low == high ? null : $"{low} to {high}";
-    }
-
     /// <summary>What stands beside the price on the card: chaos, and exalted too when the price is in divine.</summary>
     public string? OtherText(Price price, int count)
     {
+        if (price.Trust == Trust.Unchecked)
+            return null;
         decimal total = price.Divine * count;
         var exalted = total >= 1 ? Few(total * ExaltedPerDivine) + " ex" : null;
         var both = string.Join(" · ", new[] { exalted, ChaosText(price, count) }.OfType<string>());
@@ -195,6 +244,8 @@ public sealed class PriceBook
     // Spelled "sparkline" for exchange items and "sparkLine" for uniques.
     private static decimal[]? Week(JsonNode line) =>
         (line["sparkline"] ?? line["sparkLine"])?["data"] is JsonArray days ? days.OfType<JsonNode>().Select(d => d.GetValue<decimal>()).ToArray() : null;
+
+    private static bool EndsToday(JsonNode line) => line["sparkline"]?["data"] is JsonArray { Count: > 0 } days && days[^1] is not null;
 
     private static string Number(decimal value) => value.ToString(value >= 100 ? "0" : value >= 1 ? "0.#" : value >= .1m ? "0.##" : "0.###", CultureInfo.InvariantCulture);
 

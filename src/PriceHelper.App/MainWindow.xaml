@@ -13,6 +13,7 @@
         <RadioButton x:Name="PricesTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Prices" IsChecked="True" Checked="ShowPage"/>
         <RadioButton x:Name="CheckedTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Checked items" Checked="ShowPage"/>
         <RadioButton x:Name="FarmsTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Farms" Checked="ShowPage"/>
+        <RadioButton x:Name="StashTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Stash" Checked="ShowPage"/>
         <RadioButton x:Name="SettingsTab" DockPanel.Dock="Left" Style="{StaticResource Tab}" Content="Settings" Checked="ShowPage"/>
         <Button DockPanel.Dock="Right" Style="{StaticResource Push}" Content="Back to game" Margin="0,0,14,0" VerticalAlignment="Center" Click="OnHide"/>
       </DockPanel>
@@ -45,6 +46,8 @@
 
     <ContentControl x:Name="FarmsPage" Grid.Row="1" Visibility="Collapsed" Focusable="False"/>
 
+    <ContentControl x:Name="StashPlace" Grid.Row="1" Visibility="Collapsed" Focusable="False"/>
+
     <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
       <StackPanel MaxWidth="560" HorizontalAlignment="Left" Margin="26,20,26,20">
         <DockPanel Margin="0,0,0,18">
@@ -54,7 +57,7 @@
         <CheckBox x:Name="CopyShows" Content="Show the price as soon as I press Ctrl+C on an item" IsChecked="True" Click="OnCopyShows"/>
         <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Margin="28,2,0,18" Text="Read once per copy, and only while the game is in front. When off, press Ctrl+C and then the key below."/>
         <DockPanel Margin="0,0,0,10" LastChildFill="False">
-          <TextBlock Text="Read the open reward window or Currency Exchange" VerticalAlignment="Center"/>
+          <TextBlock Text="Read the open reward window, Currency Exchange or what I own" VerticalAlignment="Center"/>
           <ComboBox x:Name="ReadBox" DockPanel.Dock="Right" Width="90"/>
         </DockPanel>
         <DockPanel Margin="0,0,0,10" LastChildFill="False">
@@ -63,7 +66,7 @@
         </DockPanel>
         <CheckBox x:Name="Keep" Content="Save each reward window I read, to improve the reader" Margin="0,8,0,0"/>
         <TextBlock x:Name="KeepWhere" Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Margin="28,2,0,18"/>
-        <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Text="ex: Exalted Orbs, c: Chaos Orbs, div: Divine Orbs.  ~ before a price: few are traded or on sale, so it is rough. Prices are averages from poe.ninja, updated about once an hour. For the real sell price, put the item under &quot;I Have&quot; on the Currency Exchange and press the key above: the app then uses that price for a day.  ? on a reward: no sure price."/>
+        <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Text="ex: Exalted Orbs, c: Chaos Orbs, div: Divine Orbs.  ~ before a price: an estimate from poe.ninja's trades, updated about once an hour. With few trades it is the middle of the week's lowest and highest day, with spikes left out. What you get can be less. &quot;few trades&quot; or &quot;no trades&quot;: no sure price. If you want the exact sell price, put the item under &quot;I Have&quot; on the Currency Exchange and press the key above: the app then uses that price everywhere for an hour, because prices can double or halve in a few hours.  ? on a reward: it could not be read."/>
         <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,16" Text="Prices: poe.ninja. This product isn't affiliated with or endorsed by Grinding Gear Games in any way."/>
         <Button Style="{StaticResource Push}" Content="Quit the app" HorizontalAlignment="Left" Click="OnQuit"/>
       </StackPanel>

@@ -51,9 +51,30 @@ public class ScreenReaderTests
 
         var labels = Reader.Value.Read(screen, Prices(("Runic Alloy", .15), ("Mystic Alloy", .2))); // the list has 2x Runic Alloy
 
-        Assert.Equal("120 ex", Assert.Single(labels, l => l.Best).Text);
-        Assert.Contains(labels, l => l is { Text: "80 ex", Chaos: not null });
-        Assert.Contains(labels, l => l.Text == "?");
+        Assert.Equal("~120 ex", Assert.Single(labels, l => l.Best).Text);
+        Assert.Contains(labels, l => l is { Text: "~80 ex", Chaos: not null });
+        Assert.Contains(labels, l => l.Text == "no trades");
+    }
+
+    // What the player met in the game: the average of a few trades said 17.8 ex and was marked, it sold for 2 ex.
+    [Fact]
+    public void A_reward_with_few_trades_is_never_the_best()
+    {
+        using var picture = Cv2.ImRead(Path.Combine(Repo.Fixtures, "expedition", "panels", "2560", "test00.png"));
+        using var screen = new Mat(1440, 2560, MatType.CV_8UC3, new Scalar(25, 30, 35));
+        using (var place = new Mat(screen, new Rect(67, 180, picture.Cols, picture.Rows)))
+            picture.CopyTo(place);
+        var book = new PriceBook();
+        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":400,\"chaos\":20},\"primary\":\"divine\"},\"items\":[{\"id\":\"r\",\"name\":\"Runic Alloy\"},{\"id\":\"m\",\"name\":\"Mystic Alloy\"},{\"id\":\"e\",\"name\":\"Exalted Orb\"}],"
+            + "\"lines\":[{\"id\":\"r\",\"primaryValue\":0.01,\"volumePrimaryValue\":50},{\"id\":\"m\",\"primaryValue\":9,\"volumePrimaryValue\":9},{\"id\":\"e\",\"primaryValue\":0.0025,\"volumePrimaryValue\":300}]}");
+
+        var labels = Reader.Value.Read(screen, book);
+        Assert.Equal("~8 ex", Assert.Single(labels, l => l.Best).Text);
+        Assert.Contains(labels, l => l is { Text: "few trades", Priced: false, Chaos: null });
+
+        // Seen in the game, it counts at once, and here too.
+        book.Use([new("L", "Mystic Alloy", true, 12, "Exalted Orb", DateTimeOffset.UnixEpoch)]);
+        Assert.Contains(Reader.Value.Read(screen, book), l => l is { Text: "12 ex", Best: true });
     }
 
     [Fact]
@@ -63,7 +84,7 @@ public class ScreenReaderTests
         var labels = Reader.Value.Read(screen, Prices(("Omen of Bartering", .5)));
         Assert.All(labels, l => Assert.InRange(l.X, grid.X, grid.X + 12 * grid.Cell));
         Assert.All(labels, l => Assert.InRange(l.Y, grid.Y, grid.Y + 10 * grid.Cell));
-        Assert.Contains(labels, l => l.Text == "200 ex" && l.Best);
+        Assert.Contains(labels, l => l.Text == "~200 ex" && l.Best);
         Assert.Contains(labels, l => l.Text == "?" && !l.Best);
     }
 

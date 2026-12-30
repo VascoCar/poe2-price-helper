@@ -21,6 +21,7 @@ var league = NinjaSource.PickLeague(await source.LeaguesAsync(default), args[0])
 var (book, checkedAt, _) = await source.LoadAsync(league, null, default);
 Console.WriteLine($"{league}: {book.Count} prices, checked {checkedAt:yyyy-MM-dd HH:mm} UTC, 1 div = {book.ExaltedPerDivine:0.#} ex");
 
+using var screens = new PriceHelper.Core.ScreenReader(args[1]);
 using var ritual = new RitualReader(args[1]);
 var expedition = new ExpeditionReader(args[1]);
 foreach (var file in args[3..])
@@ -32,6 +33,16 @@ foreach (var file in args[3..])
         return 1;
     }
     Console.WriteLine($"\n{file}");
+    if (screens.ReadExchange(picture, book) is { } offer)
+    {
+        Console.WriteLine($"  {offer} {PriceHelper.Core.Exchange.SeenPrices.From(offer, book, league, DateTimeOffset.Now)}");
+        continue;
+    }
+    var owned = screens.ReadOwned(picture, book);
+    foreach (var item in owned)
+        Console.WriteLine($"  {(item is { Name: { } name, Count: { } count } ? book.Label(name, count) : "?"),10}  {item.Count?.ToString() ?? "?"}x {item.Name ?? "?"}");
+    if (owned.Count > 0)
+        continue;
     if (ritual.Locate(picture) is { } grid)
         foreach (var r in ritual.Read(picture, grid))
             Console.WriteLine($"  {(r.Unsure ? "?" : book.Label(r.Name, 1)),10}  {(r.Unsure ? "unsure" : r.Name)}");

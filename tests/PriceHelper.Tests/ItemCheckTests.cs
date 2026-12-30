@@ -28,12 +28,12 @@ public class ItemCheckTests
     [Theory]
     [InlineData("Stackable Currency", "Currency", "Exalted Orb", "Stack Size: 17/20", "17 ex")]
     [InlineData("Stackable Currency", "Currency", "Exalted Orb", "Stack Size: 1,250/20", "12.5 div")]
-    [InlineData("Uncut Spirit Gems", "Currency", "Uncut Spirit Gem (Level 16)", "", "50 ex")]
-    [InlineData("Amulets", "Unique", "Astramentis|Stellar Amulet", "", "40 div")]
-    [InlineData("Amulets", "Unique", "Astramentis|Stellar Amulet", "--------\r\nCorrupted", "60 div")]
-    [InlineData("Spears", "Unique", "Grim|Hunting Spear", "", "~1 div")]
-    [InlineData("Tablet", "Rare", "Voidtouched Invocation|Ritual Tablet", "", "20 ex")]
-    [InlineData("Tablet", "Normal", "Ritual Tablet", "", "30 ex")]
+    [InlineData("Uncut Spirit Gems", "Currency", "Uncut Spirit Gem (Level 16)", "", "~50 ex")]
+    [InlineData("Amulets", "Unique", "Astramentis|Stellar Amulet", "", "~40 div")]
+    [InlineData("Amulets", "Unique", "Astramentis|Stellar Amulet", "--------\r\nCorrupted", "~60 div")]
+    [InlineData("Spears", "Unique", "Grim|Hunting Spear", "", null)] // too few on sale
+    [InlineData("Tablet", "Rare", "Voidtouched Invocation|Ritual Tablet", "", "~20 ex")]
+    [InlineData("Tablet", "Normal", "Ritual Tablet", "", "~30 ex")]
     [InlineData("Rings", "Rare", "Vortex Loop|Sapphire Ring", "", null)] // a rare that shares a priced name
     [InlineData("Stackable Currency", "Currency", "Unheard Of", "", null)]
     public void Prices_what_was_copied(string type, string rarity, string names, string rest, string? price) =>
@@ -44,7 +44,7 @@ public class ItemCheckTests
     {
         var check = ItemCheck.Of(CopiedItem.Parse(Text("Amulets", "Unique", "Superior Stellar Amulet", "Unidentified"))!, Book());
         Assert.Null(check.Price);
-        Assert.Equal(["It can be:", "Astramentis: 40 div", "Cheap One: 2 ex"], check.Notes);
+        Assert.Equal(["It can be:", "Astramentis: ~40 div", "Cheap One: ~2 ex"], check.Notes);
     }
 
     [Theory]

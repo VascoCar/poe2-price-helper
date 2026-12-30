@@ -105,7 +105,7 @@ public sealed class CurrentRun(string farm, decimal cost, DateTimeOffset started
                 return;
             loot.Remove(before);
         }
-        loot.Insert(0, new(item, ItemCheck.Of(item, prices).Found?.Divine));
+        loot.Insert(0, new(item, ItemCheck.Of(item, prices) is { Price: not null, Found: { } found } ? found.Divine : null));
     }
 
     public FarmRun Finish(string league, DateTimeOffset now) => new(league, farm, started, (int)(now - started).TotalSeconds, cost, Divine, Unpriced);

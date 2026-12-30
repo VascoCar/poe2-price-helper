@@ -1,11 +1,11 @@
 using OpenCvSharp;
-using PriceHelper.Core.Expedition;
 
 namespace PriceHelper.Core.Exchange;
 
 /// <summary>What the Currency Exchange window offers: Want pieces of one item for Have pieces of the other.</summary>
+/// <param name="Twice">The ratio of the order below it said the same, so it was read right.</param>
 /// <param name="Want">The first number of the market ratio as written, such as "1" or "1,250".</param>
-public sealed record ExchangeOffer(string WantItem, string HaveItem, string Want, string Have);
+public sealed record ExchangeOffer(string WantItem, string HaveItem, string Want, string Have, bool Twice = false);
 
 /// <summary>Reads both item names and the market ratio from one picture of the Currency Exchange window.</summary>
 public sealed class ExchangeReader : IDisposable
@@ -13,14 +13,12 @@ public sealed class ExchangeReader : IDisposable
     // All places are measured from the corner of the "Market Ratio" sign, on the window as it is 1041 px wide.
     private const double WindowWidth = 1041, MinimumAnchorScore = .72;
     private const int CoarseHeight = 720;
-    private static readonly Rect Ratio = new(-57, 29, 246, 26), WantName = new(-360, 74, 230, 54), HaveName = new(307, 74, 213, 54);
-    private const int NameLine = 27;
-    private const float MinimumConfidence = 85;
+    private static readonly Rect Ratio = new(-57, 29, 246, 26), OrderRatio = new(-3, 84, 130, 26), WantName = new(-360, 74, 230, 54), HaveName = new(307, 74, 213, 54);
 
     private readonly Mat anchor;
-    private readonly LineReader reader;
-    private readonly NameMatcher names;
+    private readonly ItemNameReader names;
     private readonly RatioReader ratio;
+    private readonly string[] itemNames;
 
     public ExchangeReader(string dataDirectory, IEnumerable<string> itemNames)
     {
@@ -28,22 +26,24 @@ public sealed class ExchangeReader : IDisposable
         anchor = Cv2.ImRead(file, ImreadModes.Grayscale);
         if (anchor.Empty())
             throw new FileNotFoundException("Missing picture.", file);
-        reader = new LineReader(Path.Combine(dataDirectory, "expedition", "text_model.bin"));
-        names = new NameMatcher(itemNames);
+        this.itemNames = [.. itemNames];
+        names = new ItemNameReader(dataDirectory, this.itemNames);
         ratio = new RatioReader(Path.Combine(dataDirectory, "ui", "exchange-digits.png"));
     }
 
+    /// <param name="alsoKnown">Names that are not in the catalogue, such as those with a price.</param>
     /// <summary>Null when the window is not open or any part of it is not read with certainty.</summary>
-    public ExchangeOffer? Read(Mat screen)
+    public ExchangeOffer? Read(Mat screen, IEnumerable<string> alsoKnown)
     {
         using var gray = new Mat();
         Cv2.CvtColor(screen, gray, ColorConversionCodes.BGR2GRAY);
         if (Locate(gray) is not { } at)
             return null;
+        var known = names.With(itemNames.Concat(alsoKnown));
         // The text model knows dark letters on a light ground.
         Cv2.BitwiseNot(gray, gray);
-        return Name(gray, at, WantName) is { } want && Name(gray, at, HaveName) is { } have && ReadRatio(gray, at) is var (first, second)
-            ? new(want, have, first, second)
+        return Name(known, gray, at, WantName) is { } want && Name(known, gray, at, HaveName) is { } have && ReadRatio(gray, at, Ratio) is { } market
+            ? new(want, have, market.First, market.Second, ReadRatio(gray, at, OrderRatio) == market)
             : null;
     }
 
@@ -89,30 +89,14 @@ public sealed class ExchangeReader : IDisposable
         return area.Intersect(new Rect(0, 0, picture.Cols, picture.Rows)) == area ? area : null;
     }
 
-    // A long name takes two lines, a short one stands in the middle.
-    private string? Name(Mat picture, Place at, Rect box)
-    {
-        var one = Line(new Rect(box.X, box.Y + (box.Height - NameLine) / 2, box.Width, NameLine));
-        var two = Line(new Rect(box.X, box.Y, box.Width, NameLine)) is { } upper && Line(new Rect(box.X, box.Y + NameLine, box.Width, NameLine)) is { } lower ? upper + " " + lower : null;
-        var (single, wrapped) = (one is null ? null : names.Find(one), two is null ? null : names.Find(two));
-        return single is not null && wrapped is not null && single != wrapped ? null : single ?? wrapped;
+    private static string? Name(ItemNameReader names, Mat picture, Place at, Rect box) => On(picture, at, box) is { } area ? names.Read(picture, area) : null;
 
-        string? Line(Rect line)
-        {
-            if (On(picture, at, line) is not { } area)
-                return null;
-            using var part = new Mat(picture, area);
-            var (text, confidence) = reader.Read(part);
-            return confidence >= MinimumConfidence ? text : null;
-        }
-    }
-
-    private (string First, string Second)? ReadRatio(Mat picture, Place at)
+    private (string First, string Second)? ReadRatio(Mat picture, Place at, Rect part)
     {
-        if (On(picture, at, Ratio) is not { } area)
+        if (On(picture, at, part) is not { } area)
             return null;
-        using var part = new Mat(picture, area);
-        return ratio.Read(part);
+        using var line = new Mat(picture, area);
+        return ratio.Read(line);
     }
 
     public void Dispose()

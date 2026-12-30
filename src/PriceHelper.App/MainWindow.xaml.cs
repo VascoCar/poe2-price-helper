@@ -9,6 +9,7 @@ using PriceHelper.Core;
 using PriceHelper.Core.Exchange;
 using PriceHelper.Core.Items;
 using PriceHelper.Core.Prices;
+using PriceHelper.Core.Stash;
 
 namespace PriceHelper.App;
 
@@ -40,6 +41,7 @@ internal sealed partial class MainWindow : Window
     private readonly Updater updater = new();
     private readonly SeenPrices seenPrices = new(Path.Combine(Folder, "seen-prices.json"));
     private readonly FarmPage farming;
+    private readonly StashPage stash;
     private PriceBook? book;
     private uint seenClipboard = Windows.GetClipboardSequenceNumber();
     private nint game;
@@ -64,6 +66,8 @@ internal sealed partial class MainWindow : Window
         CheckedItems.ItemsSource = seen;
         farming = new(new(Path.Combine(Folder, "farm-runs.json")), () => book, () => League.SelectedItem as string, Saved, Save, text => Status.Text = text);
         FarmsPage.Content = farming.Build();
+        stash = new(new(Path.Combine(Folder, "stash.json")), () => book, () => League.SelectedItem as string, text => Status.Text = text);
+        StashPlace.Content = stash.Build();
 
         ReadBox.SelectionChanged += (_, _) => UseKeys();
         PanelBox.SelectionChanged += (_, _) => UseKeys();
@@ -124,6 +128,7 @@ internal sealed partial class MainWindow : Window
         PricesPage.Visibility = Shown(PricesTab);
         CheckedPage.Visibility = Shown(CheckedTab);
         FarmsPage.Visibility = Shown(FarmsTab);
+        StashPlace.Visibility = Shown(StashTab);
         SettingsPage.Visibility = Shown(SettingsTab);
 
         static Visibility Shown(RadioButton tab) => tab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -299,6 +304,7 @@ internal sealed partial class MainWindow : Window
         card.Clear();
         List();
         farming.Draw();
+        stash.Draw();
         LoadPrices();
     }
 
@@ -371,23 +377,34 @@ internal sealed partial class MainWindow : Window
             long captured = watch.ElapsedMilliseconds;
             overlay.Message(game, "Reading...");
             long waited = 0;
-            var (labels, offer) = await Task.Run(async () =>
+            var (labels, offer, owned) = await Task.Run<(IReadOnlyList<ScreenLabel>, ExchangeOffer?, IReadOnlyList<OwnedItem>)>(async () =>
             {
                 var ready = await reader;
                 waited = watch.ElapsedMilliseconds;
+                // Before the reward windows: names on the Currency Exchange could be taken for rewards.
+                if (ready.ReadExchange(picture, current) is { } seen)
+                    return ([], seen, []);
+                if (ready.ReadOwned(picture, current) is { Count: > 0 } list)
+                    return (ScreenReader.Labels(list, current), null, list);
                 var rewards = ready.Read(picture, current);
-                return (rewards, rewards.Any(r => r.Text != "?") ? null : ready.ReadExchange(picture));
+                return (rewards, null, []);
             });
             long done = watch.ElapsedMilliseconds;
             if (offer is not null)
                 Remember(game, offer);
+            else if (owned.Count > 0)
+            {
+                overlay.Show(game, labels, stash.Take(owned, current));
+                Status.Text = $"Last read: {owned.Count} stacks, in {done / 1000.0:0.0} s. See the page Stash.";
+            }
             else if (labels.Count > 0)
             {
-                overlay.Show(game, labels);
-                Status.Text = $"Last read: {labels.Count} rewards, {labels.Count(l => l.Text == "?")} without a sure price, in {done / 1000.0:0.0} s.";
+                overlay.Show(game, labels, labels.Any(l => !l.Priced && l.Text != "?")
+                    ? "Some have too few trades for a sure price" : null);
+                Status.Text = $"Last read: {labels.Count} rewards, {labels.Count(l => !l.Priced)} without a sure price, in {done / 1000.0:0.0} s.";
             }
             else
-                Tell(game, "No reward window or Currency Exchange offer could be read. For one item, point at it and press Ctrl+C");
+                Tell(game, "No reward window, Currency Exchange offer or list of what you own could be read. For one item, point at it and press Ctrl+C");
             Log($"{game.Width}x{game.Height}, {labels.Count} labels, offer {offer}: picture {captured} ms, waiting for the reader {waited - captured} ms, reading {done - waited} ms, showing {watch.ElapsedMilliseconds - done} ms");
             if (Keep.IsChecked == true)
                 await Task.Run(() => File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(Folder, "pictures")).FullName, DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".png"), picture.ToBytes(".png")));
@@ -423,6 +440,7 @@ internal sealed partial class MainWindow : Window
         }
         current.Use(seenPrices.Of(name, DateTimeOffset.Now));
         List();
+        stash.Draw();
         overlay.Clear();
         card.Show(game, Windows.Mouse(), ItemView.Build(ItemToShow.Of(price.Item, ratio + (price.Selling ? ", selling" : ", buying. Swap the two sides for the sell price"), current), current, Card.ContentWidth, () => { }));
         Status.Text = $"{price.Item}: {ratio.ToLowerInvariant()}, {(price.Selling ? "selling" : "buying")}";
@@ -498,6 +516,7 @@ internal sealed partial class MainWindow : Window
         book.Use(seenPrices.Of(name, DateTimeOffset.Now));
         List();
         farming.Draw();
+        stash.Draw();
         Status.Text = $"{book.Rate}.  {book.Count} prices from poe.ninja, checked at {loaded.CheckedAt.LocalDateTime:HH:mm} on {loaded.CheckedAt.LocalDateTime:d MMM}"
             + (loaded.Missing > 0 ? $". {loaded.Missing} categories did not load, trying again soon" : "");
     }

@@ -67,7 +67,7 @@ internal sealed class Row(string name, string price, string? chaos, Price? found
     public string Name => name;
     public string Price => price;
     public string? Chaos => chaos;
-    public string Change => found is null ? "" : Look.Change(found);
+    public string Change => found is null || found.Trust == Trust.Unchecked ? "" : Look.Change(found);
     public Brush ChangeColour => found is null ? Look.Quiet : Look.ChangeColour(found);
     public ImageSource? Icon => Look.Icon(item.IconName);
     public ItemToShow Item => item;

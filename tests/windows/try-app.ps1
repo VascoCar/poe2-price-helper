@@ -63,7 +63,7 @@ foreach ($c in 'OMEN SIN'.ToCharArray()) { Press ([byte]$c) }
 Wait-Seconds 1; Press 0x09; Press 0x28; Wait-Seconds 2; Save-Desktop 'panel'
 function Click($x, $y) { [System.Windows.Forms.Cursor]::Position = "$x,$y"; [Try.Keys]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Try.Keys]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Wait-Seconds 2 }
 Click 815 266; Click 800 382; Save-Desktop 'panel-checked'
-Click 984 266; Save-Desktop 'panel-settings'
+Click 1013 266; Save-Desktop 'panel-settings'
 Press 0x1B; Wait-Seconds 2; Save-Desktop 'panel-closed'
 if ([Try.Keys]::GetForegroundWindow() -ne $game.Handle) { throw 'The game did not get the focus back.' }
 # One farm run: start it, copy loot in the game, finish it.
@@ -73,6 +73,15 @@ foreach ($name in 'item-currency', 'item-unique', 'item-rare') { [System.Windows
 Press 0x76; Wait-Seconds 1; Click 915 266; Save-Desktop 'farm-loot'
 Click 1245 372; Save-Desktop 'farm-finished'
 if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Poe2PriceHelper/farm-runs.json'))) { throw "The farm run was not saved." }
+# What the player owns: read in the game, then listed in the window.
+Press 0x1B; Wait-Seconds 1
+$list = New-Object System.Drawing.Bitmap 1920, 1080
+$drawn = [System.Drawing.Image]::FromFile((Resolve-Path 'tests/fixtures/exchange/owned.png'))
+$g = [System.Drawing.Graphics]::FromImage($list); $g.Clear([System.Drawing.Color]::FromArgb(30, 24, 20)); $g.DrawImage($drawn, 300, 200, $drawn.Width, $drawn.Height); $g.Dispose()
+$game.BackgroundImage = $list; Wait-Seconds 1; Press 0x75; Wait-Seconds 3; Save-Desktop 'stash-read'
+Press 0x76; Wait-Seconds 1; Click 947 266; Save-Desktop 'stash'
+$kept = Join-Path $env:LOCALAPPDATA 'Poe2PriceHelper/stash.json'
+if (-not (Test-Path $kept) -or @(Get-Content $kept -Raw | ConvertFrom-Json).Count -lt 1) { throw 'The stash was not saved.' }
 $game.Close()
 if ($process.HasExited) { throw "The app stopped with code $($process.ExitCode)." }
 Stop-Process -Id $process.Id

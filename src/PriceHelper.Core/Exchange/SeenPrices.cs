@@ -9,11 +9,11 @@ public sealed record SeenPrice(string League, string Item, bool Selling, decimal
 /// <summary>The real prices the player looked up on the Currency Exchange. Kept on this PC only.</summary>
 public sealed class SeenPrices
 {
-    /// <summary>After a day the market has moved on.</summary>
-    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
+    /// <summary>Prices of rarely traded items double within hours, so an older one is no longer called checked.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
 
     // What prices are counted in. What these cost in each other moves little and poe.ninja knows it well.
-    private static readonly string[] Monies = ["Exalted Orb", "Chaos Orb", "Divine Orb"];
+    public static readonly string[] Monies = ["Exalted Orb", "Chaos Orb", "Divine Orb"];
 
     // A reading further off than this from poe.ninja is taken for a misreading. Below 10, because a
     // decimal point that was not seen makes a price ten times too high or too low.
@@ -56,8 +56,13 @@ public sealed class SeenPrices
         if (book.Average(money) is not { Divine: > 0 } worth)
             return null;
         var amounts = from w in RatioText.Meanings(offer.Want) from h in RatioText.Meanings(offer.Have) where w > 0 && h > 0 select selling ? w / h : h / w;
-        var usual = book.Average(item)?.Divine;
-        var possible = amounts.Distinct().Where(a => usual is not > 0 || a * worth.Divine < usual * Believable && a * worth.Divine > usual / Believable).ToArray();
+        var average = book.Average(item);
+        var usual = average?.Divine;
+        var meant = amounts.Distinct().ToArray();
+        var possible = meant.Where(a => usual is not > 0 || a * worth.Divine < usual * Believable && a * worth.Divine > usual / Believable).ToArray();
+        // An average of a few trades can itself be far off, so it cannot overrule a ratio that was read twice.
+        if (possible.Length == 0 && meant.Length == 1 && average is { Thin: true } && offer.Twice)
+            possible = meant;
         return possible.Length == 1 ? new(league, item, selling, possible[0], money, now) : null;
     }
 }
