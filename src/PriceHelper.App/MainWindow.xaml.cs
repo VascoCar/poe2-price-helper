@@ -399,8 +399,9 @@ internal sealed partial class MainWindow : Window
             }
             else if (labels.Count > 0)
             {
-                overlay.Show(game, labels);
-                Status.Text = $"Last read: {labels.Count} rewards, {labels.Count(l => l.Text == "?")} without a sure price, in {done / 1000.0:0.0} s.";
+                overlay.Show(game, labels, labels.Any(l => !l.Priced && l.Text != "?")
+                    ? "No sure price for some. Look them up once on the Currency Exchange with the same key, and they count for a day" : null);
+                Status.Text = $"Last read: {labels.Count} rewards, {labels.Count(l => !l.Priced)} without a sure price, in {done / 1000.0:0.0} s.";
             }
             else
                 Tell(game, "No reward window, Currency Exchange offer or list of what you own could be read. For one item, point at it and press Ctrl+C");

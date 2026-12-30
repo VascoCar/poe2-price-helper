@@ -56,7 +56,7 @@ public class ExchangeTests
 
     [Theory]
     [InlineData(Exalted, Orb, "1", "4", true, "0.25 ex")] // what the player saw: four for one exalted
-    [InlineData(Orb, Exalted, "1", "1", false, "~0.95 ex")] // buying says nothing about selling
+    [InlineData(Orb, Exalted, "1", "1", false, "few trades")] // buying says nothing about selling
     [InlineData("Divine Orb", "Mirror of Kalandra", "1.250", "1", true, "1250 div")] // a point that parts thousands
     public void The_sell_price_seen_in_the_game_goes_first(string want, string have, string first, string second, bool selling, string label)
     {

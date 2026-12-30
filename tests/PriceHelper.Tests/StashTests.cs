@@ -95,7 +95,7 @@ public class StashTests
     public void Labels_give_a_price_only_where_it_can_be_trusted()
     {
         var labels = ScreenReader.Labels([Has("Greater Mind Rune", 11), Has(New, 2), Has("Robust Rune", 4), Has("Greater Mind Rune", null), Has(null, 3)], Checked());
-        Assert.Equal(["~55 ex", "60 ex", "?", "?", "?"], labels.Select(l => l.Text));
+        Assert.Equal(["~55 ex", "60 ex", "few trades", "?", "?"], labels.Select(l => l.Text));
         Assert.Equal([false, true, false, false, false], labels.Select(l => l.Best));
     }
 

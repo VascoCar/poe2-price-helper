@@ -29,6 +29,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | Read Ritual rewards from a picture | Works; covered or greyed-out icons often stay "?" |
 | poe.ninja prices | Works for every league poe.ninja lists, current Hardcore by default; at most one download per category per hour |
 | Real sell and buy price from the Currency Exchange window (F6) | Works on drawn windows (`tools/draw-exchange.py`), with points and commas too; tried on four real offers without them. The ratio stands in the window twice; when both readings agree it goes before any average of few trades |
+| Which prices are shown | The same rule everywhere (Ritual, Expedition, copied items, price list, farms, stash): a sell price the player saw in the game counts for a day; an average of many trades is an estimate, shown with "~"; with few trades there is no price, only "few trades", and it is never marked as the best |
 | Prices | In Exalted Orbs, from one divine on in Divine Orbs, with the Chaos value smaller beside it |
 | Price of any copied item | Works on sample texts; rare and magic gear has no average price |
 | Similar items for rare and magic gear | The player ticks the prefixes and suffixes that count and loosens their values; the app then opens the official trade site in the browser with that search. Tried on sample texts, not yet on the real site |

@@ -18,11 +18,11 @@ internal sealed record ItemToShow(ItemCheck Check, string Kind, string IconName,
 
     /// <summary>An item just looked up on the Currency Exchange.</summary>
     public static ItemToShow Of(string name, string ratio, PriceBook prices) => new(
-        new(name, prices.Label(name, 1), [ratio, .. ItemCheck.Background(name, prices.Find(name)!, prices)], prices.Find(name)),
+        new(name, prices.Known(prices.Find(name)!, 1), [ratio, .. ItemCheck.Background(name, prices.Find(name)!, prices)], prices.Find(name)),
         "Currency Exchange", name, null);
 
     public static ItemToShow Of(Listed listed, PriceBook prices) => new(
-        new(listed.Name, prices.Text(listed.Price, 1), [.. ItemCheck.Background(listed.Name, listed.Price, prices)], listed.Price),
+        new(listed.Name, prices.Known(listed.Price, 1), [.. ItemCheck.Background(listed.Name, listed.Price, prices)], listed.Price),
         listed.Category, listed.Name, null);
 }
 
@@ -62,19 +62,19 @@ internal static class ItemView
         }
         foreach (var note in check.Notes)
         {
-            var line = Text(note, 12.5, note.StartsWith('~') ? Look.Warn : check.Price is null ? Look.Ink : Look.Quiet);
+            var line = Text(note, 12.5, note.StartsWith("No sure price") ? Look.Warn : check.Price is null ? Look.Ink : Look.Quiet);
             line.Margin = new Thickness(0, check.Price is null ? 8 : 3, 0, 0);
             all.Children.Add(line);
         }
         if (found is not null)
         {
-            if (Look.Chart(found, width, 46) is { } chart)
+            if (check.Price is not null && Look.Chart(found, width, 46) is { } chart)
             {
                 chart.Margin = new Thickness(0, 12, 0, 0);
                 all.Children.Add(chart);
             }
             var facts = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            if (Look.Change(found) is { Length: > 0 } change)
+            if (check.Price is not null && Look.Change(found) is { Length: > 0 } change)
             {
                 var week = new TextBlock { FontSize = 12.5 };
                 week.Inlines.Add(new System.Windows.Documents.Run(change) { Foreground = Look.ChangeColour(found), FontWeight = FontWeights.SemiBold });

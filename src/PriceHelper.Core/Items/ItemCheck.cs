@@ -23,28 +23,26 @@ public sealed record ItemCheck(string Title, string? Price, IReadOnlyList<string
         if (found is null)
             return new(item.Title, null, [plain ? $"{item.Rarity} gear has no average price, every piece is different" : "poe.ninja has no price for it in this league"]);
         var notes = new List<string>();
-        if (item.Count > 1)
+        if (item.Count > 1 && found.Trust != Trust.Unchecked)
             notes.Add($"{item.Count} x {prices.Text(found, 1)}");
         if (unique && item.Corrupted && !prices.HasCorrupted(item.Name, item.Base))
             notes.Add("Price of one that is not corrupted");
         if (unique)
             notes.Add("Rolls can change the price");
         notes.AddRange(Background(item.Name, found, prices));
-        return new(item.Title, prices.Text(found, item.Count), notes, found, item.Count);
+        return new(item.Title, prices.Known(found, item.Count), notes, found, item.Count);
     }
 
     /// <summary>Where a price comes from, and what to know before trusting it.</summary>
     public static IEnumerable<string> Background(string name, Prices.Price price, PriceBook prices)
     {
         if (price.SoldAt is { } at)
-            yield return $"Sell price you saw in the game at {at.LocalDateTime:HH:mm}" + (prices.Average(name) is { } average ? $". poe.ninja's average: {prices.Text(average, 1)}" : "");
+            yield return $"Sell price you saw in the game at {at.LocalDateTime:HH:mm}" + (prices.Average(name) is { Thin: false } average ? $". poe.ninja's average: {prices.Text(average, 1)}" : "");
         if (price.BuyDivine is { } buy)
-            yield return "Costs " + prices.Text(new Prices.Price(buy, false), 1) + " to buy in the game";
-        if (price.SoldAt is not null || !price.Thin)
+            yield return "Costs " + prices.Amount(buy) + " to buy in the game";
+        if (price.Trust != Trust.Unchecked)
             yield break;
-        yield return price.OnSale is null ? "~ Rough average of few trades. Selling can bring much less" : "~ Few on sale, so it may be wrong";
-        if (prices.RangeText(price) is { } range)
-            yield return "This week: " + range + " each";
+        yield return price.OnSale is null ? "No sure price: too few trades. An average of them can be many times too high" : "No sure price: too few on sale";
         if (price.OnSale is null)
             yield return "For the real price, put it under \"I Have\" on the Currency Exchange and press the reward key";
     }

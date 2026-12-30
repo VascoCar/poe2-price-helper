@@ -66,7 +66,7 @@
         </DockPanel>
         <CheckBox x:Name="Keep" Content="Save each reward window I read, to improve the reader" Margin="0,8,0,0"/>
         <TextBlock x:Name="KeepWhere" Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Margin="28,2,0,18"/>
-        <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Text="ex: Exalted Orbs, c: Chaos Orbs, div: Divine Orbs.  ~ before a price: few are traded or on sale, so it is rough. Prices are averages from poe.ninja, updated about once an hour. For the real sell price, put the item under &quot;I Have&quot; on the Currency Exchange and press the key above: the app then uses that price for a day.  ? on a reward: no sure price."/>
+        <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Text="ex: Exalted Orbs, c: Chaos Orbs, div: Divine Orbs.  ~ before a price: an estimate, the average of many trades from poe.ninja, updated about once an hour. &quot;few trades&quot; or &quot;no trades&quot;: no sure price, because an average of so few can be many times too high. For the real sell price, put the item under &quot;I Have&quot; on the Currency Exchange and press the key above: the app then uses that price everywhere for a day.  ? on a reward: it could not be read."/>
         <TextBlock Foreground="{StaticResource Quiet}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,16" Text="Prices: poe.ninja. This product isn't affiliated with or endorsed by Grinding Gear Games in any way."/>
         <Button Style="{StaticResource Push}" Content="Quit the app" HorizontalAlignment="Left" Click="OnQuit"/>
       </StackPanel>

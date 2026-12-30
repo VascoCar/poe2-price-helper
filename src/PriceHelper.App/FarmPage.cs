@@ -262,7 +262,7 @@ internal sealed class FarmPage(FarmLog log, Func<PriceBook?> book, Func<string?>
     {
         if (book() is not { ExaltedPerDivine: > 0 } prices)
             return "...";
-        return (divine < 0 ? "-" : "") + prices.Text(new Price(Math.Abs(divine), false), 1);
+        return (divine < 0 ? "-" : "") + prices.Amount(Math.Abs(divine));
     }
 
     private static string CostFile(Farm farm) => "cost-" + farm.Name.ToLowerInvariant().Replace(' ', '-') + ".txt";

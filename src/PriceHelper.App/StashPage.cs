@@ -97,10 +97,9 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
             Right(Beside(line.Price?.Traded is { } traded ? $"about {Math.Ceiling(traded):0} traded lately" : "no trades known", 12, Look.Quiet, 160));
         else if (line.Price is { } price)
         {
-            var shown = price with { Thin = line.Trust == Trust.Estimate };
             Right(Beside(prices.ChaosText(price, line.Item.Count) ?? "", 12, Look.Quiet, 74));
-            Right(Beside(prices.Text(shown, line.Item.Count), 13.5, Look.Ink, 86, FontWeights.SemiBold));
-            Right(Beside(line.Item.Count > 1 ? prices.Text(shown, 1) + " each" : "", 12, Look.Quiet, 110));
+            Right(Beside(prices.Text(price, line.Item.Count), 13.5, Look.Ink, 86, FontWeights.SemiBold));
+            Right(Beside(line.Item.Count > 1 ? prices.Text(price, 1) + " each" : "", 12, Look.Quiet, 110));
             if (price.SoldAt is { } at)
                 Right(Beside("seen " + at.LocalDateTime.ToString("HH:mm"), 12, Look.Quiet, 80));
         }
@@ -138,7 +137,7 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
         Draw();
     }
 
-    private static string Money(PriceBook prices, decimal divine) => prices.Text(new Price(divine, false), 1);
+    private static string Money(PriceBook prices, decimal divine) => prices.Amount(divine);
 
     private void Add(string text, double size, System.Windows.Media.Brush colour, double above, FontWeight? weight = null)
     {
