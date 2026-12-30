@@ -41,7 +41,7 @@ public class ExchangeTests
             using var screen = new Mat(height, width, MatType.CV_8UC3, new Scalar(20, 24, 30));
             using (var place = new Mat(screen, new Rect(x, y, sized.Cols, sized.Rows)))
                 sized.CopyTo(place);
-            Assert.True(new ExchangeOffer(want, have, first, second) == Reader.Value.ReadExchange(screen), $"{width}x{height} at {scale}: {Reader.Value.ReadExchange(screen)}");
+            Assert.True(new ExchangeOffer(want, have, first, second, true) == Reader.Value.ReadExchange(screen), $"{width}x{height} at {scale}: {Reader.Value.ReadExchange(screen)}");
         }
     }
 
@@ -74,6 +74,17 @@ public class ExchangeTests
     [InlineData(Exalted, "Divine Orb", "158.5", "1")]
     public void Doubtful_offers_are_left_out(string want, string have, string first, string second) =>
         Assert.Null(SeenPrices.From(new(want, have, first, second), Book(), "L", Now));
+
+    // An average of a few trades can be far off itself: 15 exalted for what the game buys for one.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void A_ratio_read_twice_goes_before_an_average_of_few_trades(bool twice, int used)
+    {
+        var book = Book();
+        Assert.True(book.Average(Orb)!.Thin);
+        Assert.Equal(used, SeenPrices.From(new(Exalted, Orb, "1", "15", twice), book, "L", Now) is null ? 0 : 1);
+    }
 
     [Fact]
     public void Seen_prices_are_kept_for_a_day_and_per_league()

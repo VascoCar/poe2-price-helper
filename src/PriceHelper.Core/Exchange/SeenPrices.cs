@@ -56,8 +56,13 @@ public sealed class SeenPrices
         if (book.Average(money) is not { Divine: > 0 } worth)
             return null;
         var amounts = from w in RatioText.Meanings(offer.Want) from h in RatioText.Meanings(offer.Have) where w > 0 && h > 0 select selling ? w / h : h / w;
-        var usual = book.Average(item)?.Divine;
-        var possible = amounts.Distinct().Where(a => usual is not > 0 || a * worth.Divine < usual * Believable && a * worth.Divine > usual / Believable).ToArray();
+        var average = book.Average(item);
+        var usual = average?.Divine;
+        var meant = amounts.Distinct().ToArray();
+        var possible = meant.Where(a => usual is not > 0 || a * worth.Divine < usual * Believable && a * worth.Divine > usual / Believable).ToArray();
+        // An average of a few trades can itself be far off, so it cannot overrule a ratio that was read twice.
+        if (possible.Length == 0 && meant.Length == 1 && average is { Thin: true } && offer.Twice)
+            possible = meant;
         return possible.Length == 1 ? new(league, item, selling, possible[0], money, now) : null;
     }
 }

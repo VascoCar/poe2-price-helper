@@ -1,18 +1,14 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using PriceHelper.Core.Exchange;
 using PriceHelper.Core.Prices;
 using PriceHelper.Core.Stash;
 
 namespace PriceHelper.App;
 
-/// <summary>Stash: what the player has, the most valuable stack first.</summary>
+/// <summary>Stash: what the player has, and what it surely sells for.</summary>
 internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<string?> league, Action<string> tell)
 {
-    // The stacks that make up this share of the value stand first.
-    private const decimal MostOfIt = .8m;
-
     private readonly StackPanel page = new() { Margin = new Thickness(22, 16, 22, 16) };
 
     public UIElement Build()
@@ -21,15 +17,16 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
         return new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
     }
 
-    /// <summary>Takes over a list just read. Says what the player has in all by now.</summary>
+    /// <summary>Takes over a list just read. Says what is still open.</summary>
     public string Take(IReadOnlyList<OwnedItem> read, PriceBook prices)
     {
         if (league() is not { } name)
             return "";
         Change(() => stash.Take(name, read, DateTimeOffset.Now));
         int unread = read.Count(r => r.Name is null || r.Count is null);
-        return $"Your stash so far: {Money(prices, stash.Of(name, prices).Sum(l => l.Divine))}. Scroll down and press again for more"
-            + (unread > 0 ? $". {unread} marked ? could not be read" : "");
+        int open = stash.Of(name, prices).Count(l => l.Trust is Trust.Unchecked or Trust.Estimate);
+        return "Added to your stash list. Scroll down and press again for more"
+            + (open > 0 ? $". {open} still need a price from the game" : "") + (unread > 0 ? $". {unread} could not be read" : "");
     }
 
     public void Draw()
@@ -52,36 +49,40 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
         again.Click += (_, _) => Change(() => stash.Clear(name));
         DockPanel.SetDock(again, Dock.Right);
         head.Children.Add(again);
-        decimal all = lines.Sum(l => l.Divine);
-        int without = lines.Count(l => l.Price is null);
+        var groups = lines.ToLookup(l => l.Trust);
+        int kinds = lines.Count - groups[Trust.Money].Count(), sure = groups[Trust.Confirmed].Count();
         var sum = new StackPanel();
-        sum.Children.Add(ItemView.Text(Money(prices, all), 24, Look.Gold, FontWeights.Bold));
-        sum.Children.Add(ItemView.Text($"{lines.Count} kinds of items, last read {lines.Max(l => l.Item.At).LocalDateTime:d MMM HH:mm}" + (without > 0 ? $", {without} without a price" : ""), 12, Look.Quiet));
+        sum.Children.Add(ItemView.Text(sure == 0 ? "No price checked yet" : Money(prices, groups[Trust.Confirmed].Sum(l => l.Divine)), 24, Look.Gold, FontWeights.Bold));
+        sum.Children.Add(ItemView.Text($"{sure} of {kinds} kinds of items checked in the game. Only those are counted.", 12, Look.Quiet));
         head.Children.Add(sum);
         page.Children.Add(head);
 
-        decimal before = 0;
-        string? title = null;
-        // Prices are counted in money, so it is not for sale.
-        bool IsMoney(StashLine line) => SeenPrices.Monies.Contains(line.Item.Name);
-        decimal goods = lines.Where(l => !IsMoney(l)).Sum(l => l.Divine);
-        foreach (var line in lines.OrderBy(l => l.Price is null ? 2 : IsMoney(l) ? 1 : 0))
-        {
-            var part = line.Price is null ? "No price in this league" : IsMoney(line) ? "Your money" : before < goods * MostOfIt ? "Sell these first: most of the value" : "The rest";
-            if (part != title)
-                Add(title = part, 13.5, Look.Gold, 18, FontWeights.SemiBold);
-            page.Children.Add(Row(name, line, prices));
-            before += line.Divine;
-        }
-        Add("Averages from poe.ninja, not offers. ~ means few are traded, so look at the ratio on the Currency Exchange before you sell. An item you have sold stays here until you remove it or start again.", 11.5, Look.Quiet, 16);
-        Add("Read more", 13.5, Look.Gold, 16, FontWeights.SemiBold);
+        Group(Trust.Confirmed, "Sell these first", "Sell prices you saw in the game in the last 24 hours. The ratio can move, so look once more before a big sale.");
+        Group(Trust.Unchecked, "Check these in the game", "Few or no trades, so nobody can say from here what they sell for. Those that may be worth most come first.");
+        Group(Trust.Estimate, "Estimates", "Averages of many trades from poe.ninja. What you get for them can be less.");
+        Group(Trust.Money, "Your money", null);
+        Add("How to check a price", 13.5, Look.Gold, 18, FontWeights.SemiBold);
+        Add("On the Currency Exchange, put the item under \"I Have\" and Exalted Orbs under \"I Want\", then press the reading key. The price goes into this list.", 13, Look.Ink, 6);
+        Add("An item you have sold stays here until you remove it or start again.", 11.5, Look.Quiet, 8);
+        Add("Read more of your stash", 13.5, Look.Gold, 16, FontWeights.SemiBold);
         Steps();
+
+        void Group(Trust trust, string title, string? about)
+        {
+            if (!groups[trust].Any())
+                return;
+            Add(title, 13.5, Look.Gold, 18, FontWeights.SemiBold);
+            if (about is not null)
+                Add(about, 12, Look.Quiet, 2);
+            foreach (var line in groups[trust])
+                page.Children.Add(Row(name, line, prices));
+        }
     }
 
     private void Steps()
     {
         Add("1.  Open the Currency Exchange, click \"I Have\" and choose \"Owned\".", 13, Look.Ink, 6);
-        Add("2.  Press the reading key (F6 unless you changed it). Each stack gets its price and is listed here.", 13, Look.Ink, 4);
+        Add("2.  Press the reading key (F6 unless you changed it). Every stack in view is listed here.", 13, Look.Ink, 4);
         Add("3.  Scroll down and press it again, until you have seen everything. Nothing is counted twice.", 13, Look.Ink, 4);
         Add("Gear and uniques are not on that list. For those, point at the item in your stash and press Ctrl+C.", 12, Look.Quiet, 8);
     }
@@ -92,11 +93,16 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
         var remove = new Button { Content = "✕", Style = (Style)Application.Current.FindResource("Small"), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Remove from this list" };
         remove.Click += (_, _) => Change(() => stash.Remove(name, line.Item.Name));
         Right(remove);
-        if (line.Price is { } price)
+        if (line.Trust == Trust.Unchecked)
+            Right(Beside(line.Price?.Traded is { } traded ? $"about {Math.Ceiling(traded):0} traded lately" : "no trades known", 12, Look.Quiet, 160));
+        else if (line.Price is { } price)
         {
+            var shown = price with { Thin = line.Trust == Trust.Estimate };
             Right(Beside(prices.ChaosText(price, line.Item.Count) ?? "", 12, Look.Quiet, 74));
-            Right(Beside(prices.Text(price, line.Item.Count), 13.5, Look.Ink, 86, FontWeights.SemiBold));
-            Right(Beside(line.Item.Count > 1 ? prices.Text(price, 1) + " each" : "", 12, Look.Quiet, 120));
+            Right(Beside(prices.Text(shown, line.Item.Count), 13.5, Look.Ink, 86, FontWeights.SemiBold));
+            Right(Beside(line.Item.Count > 1 ? prices.Text(shown, 1) + " each" : "", 12, Look.Quiet, 110));
+            if (price.SoldAt is { } at)
+                Right(Beside("seen " + at.LocalDateTime.ToString("HH:mm"), 12, Look.Quiet, 80));
         }
         if (Look.Icon(line.Item.Name) is { } icon)
             row.Children.Add(new Image { Source = icon, Width = 26, Height = 26, Margin = new Thickness(0, 0, 10, 0) });

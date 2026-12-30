@@ -95,4 +95,4 @@ def owned(name, items):
 
 owned("owned", [(3, ("Lesser Glacial Rune",)), (11, ("Greater Mind Rune",)), (250, ("Greater Inspiration", "Rune")),
     (4, ("Robust Rune",)), (5, ("Greater Robust Rune",)), (68, ("Omen of the", "Sovereign")),
-    (1, ("Warding Rune of", "Courage")), (97, ("Exalted Orb",)), (1234, ("Orb of Transmutation",)), (2, ("Omen of the Liege",))])
+    (1, ("Warding Rune of", "Courage")), (97, ("Exalted Orb",)), (1234, ("Orb of Transmutation",)), (2, ("Omen of the Liege",)), (40, ("Greater Orb of", "Transmutation"))])

@@ -33,6 +33,11 @@ foreach (var file in args[3..])
         return 1;
     }
     Console.WriteLine($"\n{file}");
+    if (screens.ReadExchange(picture, book) is { } offer)
+    {
+        Console.WriteLine($"  {offer} {PriceHelper.Core.Exchange.SeenPrices.From(offer, book, league, DateTimeOffset.Now)}");
+        continue;
+    }
     var owned = screens.ReadOwned(picture, book);
     foreach (var item in owned)
         Console.WriteLine($"  {(item is { Name: { } name, Count: { } count } ? book.Label(name, count) : "?"),10}  {item.Count?.ToString() ?? "?"}x {item.Name ?? "?"}");

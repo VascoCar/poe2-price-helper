@@ -42,7 +42,7 @@ public class StashTests
         var read = Reader.Value.ReadOwned(screen, Book());
 
         Assert.Equal(
-            [("Exalted Orb", 97), ("Greater Inspiration Rune", 250), ("Greater Mind Rune", 11), ("Greater Robust Rune", 5), ("Lesser Glacial Rune", 3),
+            [("Exalted Orb", 97), ("Greater Inspiration Rune", 250), ("Greater Mind Rune", 11), ("Greater Orb of Transmutation", 40), ("Greater Robust Rune", 5), ("Lesser Glacial Rune", 3),
                 ("Omen of the Liege", 2), ("Omen of the Sovereign", 68), ("Orb of Transmutation", 1234), ("Robust Rune", 4), (New, 1)],
             read.Select(r => (r.Name!, r.Count!.Value)).OrderBy(r => r.Item1, StringComparer.Ordinal));
     }
@@ -68,31 +68,55 @@ public class StashTests
         Assert.Empty(Reader.Value.ReadOwned(screen, Book()));
     }
 
+    // The two boxes of an offer look like the list's, but without numbers. They must not hide the offer.
     [Fact]
-    public void Labels_show_the_value_of_the_stack()
+    public void Boxes_without_numbers_are_not_the_list()
     {
-        var labels = ScreenReader.Labels([Has("Greater Mind Rune", 11), Has(New, 1), Has("Robust Rune", null), Has(null, 3)], Book());
-        Assert.Equal(["55 ex", "20 ex", "?", "?"], labels.Select(l => l.Text.TrimStart('~')));
-        Assert.Equal([true, false, false, false], labels.Select(l => l.Best));
+        using var window = Cv2.ImRead(Path.Combine(Repo.Fixtures, "exchange", "owned.png"));
+        for (int i = 0; i < 12; i++)
+            Cv2.Rectangle(window, new Rect(21 + 297 * (i % 3), 51 + 63 * (i / 3), 50, 22), new Scalar(16, 17, 18), -1);
+        using var screen = new Mat(1440, 2560, MatType.CV_8UC3, new Scalar(20, 24, 30));
+        using (var place = new Mat(screen, new Rect(400, 300, window.Cols, window.Rows)))
+            window.CopyTo(place);
+        Assert.Empty(Reader.Value.ReadOwned(screen, Book()));
+    }
+
+    // Many mind runes traded, few robust runes. One warding rune sold for 30 exalted in the game.
+    private static PriceBook Checked()
+    {
+        var book = new PriceBook();
+        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":100,\"chaos\":10},\"primary\":\"divine\"},\"items\":[{\"id\":\"w\",\"name\":\"" + New + "\"},{\"id\":\"m\",\"name\":\"Greater Mind Rune\"},{\"id\":\"r\",\"name\":\"Robust Rune\"},{\"id\":\"e\",\"name\":\"Exalted Orb\"}],"
+            + "\"lines\":[{\"id\":\"w\",\"primaryValue\":0.2,\"volumePrimaryValue\":0.4},{\"id\":\"m\",\"primaryValue\":0.05,\"volumePrimaryValue\":50},{\"id\":\"r\",\"primaryValue\":0.5,\"volumePrimaryValue\":0.5},{\"id\":\"e\",\"primaryValue\":0.01,\"volumePrimaryValue\":300}]}");
+        book.Use([new("L", New, true, 30, "Exalted Orb", Now)]);
+        return book;
     }
 
     [Fact]
-    public void The_most_valuable_stack_comes_first_and_nothing_counts_twice()
+    public void Labels_give_a_price_only_where_it_can_be_trusted()
+    {
+        var labels = ScreenReader.Labels([Has("Greater Mind Rune", 11), Has(New, 2), Has("Robust Rune", 4), Has("Greater Mind Rune", null), Has(null, 3)], Checked());
+        Assert.Equal(["~55 ex", "60 ex", "?", "?", "?"], labels.Select(l => l.Text));
+        Assert.Equal([false, true, false, false, false], labels.Select(l => l.Best));
+    }
+
+    [Fact]
+    public void Prices_seen_in_the_game_come_first_and_nothing_counts_twice()
     {
         var file = Path.Combine(Directory.CreateTempSubdirectory().FullName, "stash.json");
         var stash = new StashList(file);
-        stash.Take("L", [Has(New, 2), Has("Greater Mind Rune", 11), Has("Omen of the Liege", 9), Has("Robust Rune", null)], Now);
+        stash.Take("L", [Has(New, 2), Has("Greater Mind Rune", 11), Has("Omen of the Liege", 9), Has("Robust Rune", 4), Has("Exalted Orb", 900), Has("Mind Rune", null)], Now);
         stash.Take("L", [Has(New, 1), Has("Greater Mind Rune", 11)], Now);
 
-        var lines = new StashList(file).Of("L", Book());
+        var lines = new StashList(file).Of("L", Checked());
 
-        Assert.Equal([("Greater Mind Rune", 11), (New, 1), ("Omen of the Liege", 9)], lines.Select(l => (l.Item.Name, l.Item.Count)));
-        Assert.Equal(.75m, lines.Sum(l => l.Divine));
-        Assert.Null(lines[2].Price);
-        Assert.Empty(stash.Of("Other", Book()));
+        Assert.Equal(
+            [(New, 1, Trust.Confirmed), ("Greater Mind Rune", 11, Trust.Estimate), ("Robust Rune", 4, Trust.Unchecked), ("Omen of the Liege", 9, Trust.Unchecked), ("Exalted Orb", 900, Trust.Money)],
+            lines.Select(l => (l.Item.Name, l.Item.Count, l.Trust)));
+        Assert.Equal(.3m, lines[0].Divine);
+        Assert.Empty(stash.Of("Other", Checked()));
         stash.Remove("L", New);
-        Assert.Equal(2, stash.Of("L", Book()).Count);
+        Assert.Equal(4, stash.Of("L", Checked()).Count);
         stash.Clear("L");
-        Assert.Empty(new StashList(file).Of("L", Book()));
+        Assert.Empty(new StashList(file).Of("L", Checked()));
     }
 }

@@ -40,7 +40,8 @@ internal sealed class OwnedReader(string dataDirectory, IEnumerable<string> item
         var found = new OwnedItem[places.Length];
         Parallel.For(0, places.Length, i => found[i] = new(places[i], reader.Read(gray, NamePart(places[i])), Count(screen, places[i])));
         // Where no box was seen there may be none.
-        return found.Any(f => f.Name is not null) ? [.. found.Where((f, i) => i < boxes.Count || f.Name is not null)] : [];
+        // The two boxes of an offer look the same but carry no number.
+        return found.Any(f => f is { Name: not null, Count: not null }) ? [.. found.Where((f, i) => i < boxes.Count || f.Name is not null)] : [];
     }
 
     // The boxes stand in rows and columns. One whose rim was not clear is where a row and a column of others meet.

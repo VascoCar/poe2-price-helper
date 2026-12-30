@@ -34,22 +34,30 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
     /// <summary>What the player has, as far as the Currency Exchange's list shows it; empty when that list is not open.</summary>
     public IReadOnlyList<OwnedItem> ReadOwned(Mat screen, PriceBook prices) => owned.Read(screen, prices.ExchangeNames);
 
-    /// <summary>The value of each stack in the list, at the right end of its box.</summary>
+    /// <summary>A price is confirmed only by the game itself.</summary>
+    public static Trust TrustIn(string name, Price? price) =>
+        SeenPrices.Monies.Contains(name) ? Trust.Money : price is null || price.Thin ? Trust.Unchecked : price.SoldAt is not null ? Trust.Confirmed : Trust.Estimate;
+
+    /// <summary>
+    /// The value of each stack in the list, at the right end of its box. Estimates begin with "~"; a stack whose price
+    /// must be looked up in the game first gets a "?".
+    /// </summary>
     public static IReadOnlyList<ScreenLabel> Labels(IReadOnlyList<OwnedItem> items, PriceBook prices)
     {
-        decimal Value(OwnedItem item) => item is { Name: { } name, Count: { } count } ? (prices.Find(name)?.Divine ?? 0) * count : 0;
-        decimal best = items.Select(Value).DefaultIfEmpty(0).Max();
-        return items.Select(item =>
+        var values = items.Select(item => item is { Name: { } name, Count: { } count } && prices.Find(name) is { } price ? (Trust: TrustIn(name, price), Price: price, Count: count) : (Trust: Trust.Unchecked, Price: new Price(0, true), Count: 0)).ToArray();
+        decimal best = values.Where(v => v.Trust == Trust.Confirmed).Select(v => v.Price.Divine * v.Count).DefaultIfEmpty(0).Max();
+        return items.Zip(values, (item, value) =>
         {
             var (x, y) = (item.Place.Right - (int)(item.Place.Height * .7), item.Place.Y + item.Place.Height / 2);
-            return item is { Name: { } name, Count: { } count }
-                ? new ScreenLabel(x, y, prices.Label(name, count), best > 0 && Value(item) == best, prices.ChaosLabel(name, count))
-                : new ScreenLabel(x, y, "?", false);
+            if (value.Trust == Trust.Unchecked)
+                return new ScreenLabel(x, y, "?", false);
+            var text = prices.Text(value.Price with { Thin = value.Trust == Trust.Estimate }, value.Count);
+            return new ScreenLabel(x, y, text, value.Trust == Trust.Confirmed && value.Price.Divine * value.Count == best, prices.ChaosText(value.Price, value.Count));
         }).ToArray();
     }
 
     /// <summary>The offer on the Currency Exchange; asked when no reward window was found.</summary>
-    public ExchangeOffer? ReadExchange(Mat screen) => exchange.Read(screen);
+    public ExchangeOffer? ReadExchange(Mat screen, PriceBook? prices = null) => exchange.Read(screen, prices?.ExchangeNames ?? []);
 
     /// <summary>One read of a made-up picture, so that the first real one does not wait for .NET to get ready.</summary>
     public void WarmUp()
@@ -59,7 +67,10 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
         var prices = new PriceBook();
         Read(noise, prices);
         ReadExchange(noise);
-        ReadOwned(noise, prices);
+        // Noise falls into countless pieces, which takes long; one box is enough here.
+        using var box = new Mat(1080, 1920, MatType.CV_8UC3, new Scalar(90, 90, 90));
+        Cv2.Rectangle(box, new Rect(400, 300, 215, 39), new Scalar(40, 40, 40), -1);
+        ReadOwned(box, prices);
         Ritual(noise, new RitualGrid(500, 200, 52), prices);
     }
 

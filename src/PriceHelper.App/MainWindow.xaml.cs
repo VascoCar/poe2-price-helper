@@ -377,15 +377,17 @@ internal sealed partial class MainWindow : Window
             long captured = watch.ElapsedMilliseconds;
             overlay.Message(game, "Reading...");
             long waited = 0;
-            var (labels, offer, owned) = await Task.Run(async () =>
+            var (labels, offer, owned) = await Task.Run<(IReadOnlyList<ScreenLabel>, ExchangeOffer?, IReadOnlyList<OwnedItem>)>(async () =>
             {
                 var ready = await reader;
                 waited = watch.ElapsedMilliseconds;
-                // Before the reward windows: the list's names could be taken for rewards.
+                // Before the reward windows: names on the Currency Exchange could be taken for rewards.
+                if (ready.ReadExchange(picture, current) is { } seen)
+                    return ([], seen, []);
                 if (ready.ReadOwned(picture, current) is { Count: > 0 } list)
                     return (ScreenReader.Labels(list, current), null, list);
                 var rewards = ready.Read(picture, current);
-                return (rewards, rewards.Any(r => r.Text != "?") ? null : ready.ReadExchange(picture), (IReadOnlyList<OwnedItem>)[]);
+                return (rewards, null, []);
             });
             long done = watch.ElapsedMilliseconds;
             if (offer is not null)
@@ -437,6 +439,7 @@ internal sealed partial class MainWindow : Window
         }
         current.Use(seenPrices.Of(name, DateTimeOffset.Now));
         List();
+        stash.Draw();
         overlay.Clear();
         card.Show(game, Windows.Mouse(), ItemView.Build(ItemToShow.Of(price.Item, ratio + (price.Selling ? ", selling" : ", buying. Swap the two sides for the sell price"), current), current, Card.ContentWidth, () => { }));
         Status.Text = $"{price.Item}: {ratio.ToLowerInvariant()}, {(price.Selling ? "selling" : "buying")}";
