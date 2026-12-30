@@ -61,10 +61,10 @@ public sealed class StashList
     }
 
     /// <summary>
-    /// Confirmed prices first, then estimates, then what must be checked in the game, then money; the most valuable first in each.
+    /// What has a price first, then what has none, then money; the most valuable first in each.
     /// </summary>
     public IReadOnlyList<StashLine> Of(string league, PriceBook prices) =>
-        [.. items.Where(i => i.League == league).Select(i => new StashLine(i, prices.Find(i.Name))).OrderBy(l => l.Trust).ThenByDescending(l => l.Divine).ThenBy(l => l.Item.Name)];
+        [.. items.Where(i => i.League == league).Select(i => new StashLine(i, prices.Find(i.Name))).OrderBy(l => l.Trust switch { Trust.Confirmed or Trust.Estimate => 0, Trust.Unchecked => 1, _ => 2 }).ThenByDescending(l => l.Divine).ThenBy(l => l.Item.Name)];
 
     private void Save()
     {

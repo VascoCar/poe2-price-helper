@@ -24,9 +24,9 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
             return "";
         Change(() => stash.Take(name, read, DateTimeOffset.Now));
         int unread = read.Count(r => r.Name is null || r.Count is null);
-        int open = stash.Of(name, prices).Count(l => l.Trust is Trust.Unchecked or Trust.Estimate);
+        int open = stash.Of(name, prices).Count(l => l.Trust == Trust.Unchecked);
         return "Added to your stash list. Scroll down and press again for more"
-            + (open > 0 ? $". {open} still need a price from the game" : "") + (unread > 0 ? $". {unread} could not be read" : "");
+            + (open > 0 ? $". {open} have no sure price" : "") + (unread > 0 ? $". {unread} could not be read" : "");
     }
 
     public void Draw()
@@ -49,32 +49,31 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
         again.Click += (_, _) => Change(() => stash.Clear(name));
         DockPanel.SetDock(again, Dock.Right);
         head.Children.Add(again);
-        var groups = lines.ToLookup(l => l.Trust);
-        int kinds = lines.Count - groups[Trust.Money].Count(), sure = groups[Trust.Confirmed].Count();
+        var priced = lines.Where(l => l.Trust is Trust.Confirmed or Trust.Estimate).ToArray();
+        int kinds = lines.Count(l => l.Trust != Trust.Money);
         var sum = new StackPanel();
-        sum.Children.Add(ItemView.Text(sure == 0 ? "No price checked yet" : Money(prices, groups[Trust.Confirmed].Sum(l => l.Divine)), 24, Look.Gold, FontWeights.Bold));
-        sum.Children.Add(ItemView.Text($"{sure} of {kinds} kinds of items checked in the game. Only those are counted.", 12, Look.Quiet));
+        sum.Children.Add(ItemView.Text(priced.Length == 0 ? "No price known" : "~" + Money(prices, priced.Sum(l => l.Divine)), 24, Look.Gold, FontWeights.Bold));
+        sum.Children.Add(ItemView.Text($"{priced.Length} of {kinds} kinds of items have a price. Only those are counted, without your Exalted, Chaos and Divine Orbs.", 12, Look.Quiet));
         head.Children.Add(sum);
         page.Children.Add(head);
 
-        Group(Trust.Confirmed, "Sell these first", "Sell prices you saw in the game within the last hour. Prices can double or halve in a few hours, so look at the ratio once more when you sell.");
-        Group(Trust.Unchecked, "Check these in the game", "Few or no trades, so nobody can say from here what they sell for. Those that may be worth most come first.");
-        Group(Trust.Estimate, "Estimates", "Averages of many trades from poe.ninja. What you get for them can be less.");
-        Group(Trust.Money, "Your money", null);
-        Add("How to check a price", 13.5, Look.Gold, 18, FontWeights.SemiBold);
-        Add("On the Currency Exchange, put the item under \"I Have\" and Exalted Orbs under \"I Want\", then press the reading key. The price goes into this list.", 13, Look.Ink, 6);
+        Group(priced, "Worth most", "~ is an estimate from poe.ninja's trades, with spikes left out. What you get can be less, so look at the ratio in the game when you sell.");
+        Group(lines.Where(l => l.Trust == Trust.Unchecked), "No sure price", "Few or no trades, and they do not agree.");
+        Group(lines.Where(l => l.Trust == Trust.Money), "Your money", null);
+        Add("If you want the exact price", 13.5, Look.Gold, 18, FontWeights.SemiBold);
+        Add("On the Currency Exchange, put the item under \"I Have\" and Exalted Orbs under \"I Want\", then press the reading key. That price then counts for an hour.", 13, Look.Ink, 6);
         Add("An item you have sold stays here until you remove it or start again.", 11.5, Look.Quiet, 8);
         Add("Read more of your stash", 13.5, Look.Gold, 16, FontWeights.SemiBold);
         Steps();
 
-        void Group(Trust trust, string title, string? about)
+        void Group(IEnumerable<StashLine> group, string title, string? about)
         {
-            if (!groups[trust].Any())
+            if (!group.Any())
                 return;
             Add(title, 13.5, Look.Gold, 18, FontWeights.SemiBold);
             if (about is not null)
                 Add(about, 12, Look.Quiet, 2);
-            foreach (var line in groups[trust])
+            foreach (var line in group)
                 page.Children.Add(Row(name, line, prices));
         }
     }

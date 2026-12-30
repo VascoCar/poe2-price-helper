@@ -85,7 +85,7 @@ internal static class ItemView
             if (amount is not null)
                 facts.Children.Add(new TextBlock { Text = amount, FontSize = 12.5, Foreground = Look.Quiet, TextAlignment = TextAlignment.Right });
             all.Children.Add(facts);
-            var source = Text(found.SoldAt is not null ? "Chart and trades: poe.ninja's average" : found.OnSale is null ? "Average of trades from poe.ninja, not the sell price" : "From what is on sale, by poe.ninja", 11.5, Look.Quiet);
+            var source = Text(found.SoldAt is not null ? "Chart and trades: poe.ninja's average" : found.OnSale is null ? "From the trades poe.ninja knows. What you get can be less" : "From what is on sale, by poe.ninja", 11.5, Look.Quiet);
             source.Margin = new Thickness(0, 6, 0, 0);
             all.Children.Add(source);
         }

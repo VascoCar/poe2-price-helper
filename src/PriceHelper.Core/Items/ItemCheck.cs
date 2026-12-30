@@ -40,9 +40,11 @@ public sealed record ItemCheck(string Title, string? Price, IReadOnlyList<string
             yield return $"Sell price you saw in the game at {at.LocalDateTime:HH:mm}" + (prices.Average(name) is { Thin: false } average ? $". poe.ninja's average: {prices.Text(average, 1)}" : "");
         if (price.BuyDivine is { } buy)
             yield return "Costs " + prices.Amount(buy) + " to buy in the game";
+        if (price is { Usual: { } usual, SoldAt: null })
+            yield return (price.Thin ? "Few trades" : "Today's price jumps") + $", so this is the middle of the week: {prices.Amount(usual.Low)} to {prices.Amount(usual.High)}, spikes left out";
         if (price.Trust != Trust.Unchecked)
             yield break;
-        yield return price.OnSale is null ? "No sure price: too few trades. An average of them can be many times too high" : "No sure price: too few on sale";
+        yield return price.OnSale is null ? "No sure price: too few trades, and they do not agree" : "No sure price: too few on sale";
         if (price.OnSale is null)
             yield return "For the real price, put it under \"I Have\" on the Currency Exchange and press the reward key";
     }

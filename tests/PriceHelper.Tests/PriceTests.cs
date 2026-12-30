@@ -88,12 +88,50 @@ public class PriceTests
         Assert.Equal(("~200 ex", "10 c"), (book.Text(omen.Price, 1), book.OtherText(omen.Price, 1)));
     }
 
+    private static PriceBook Week(double today, double volume, string changes)
+    {
+        var book = new PriceBook();
+        book.AddExchange(FormattableString.Invariant($"{{\"core\":{{\"rates\":{{\"exalted\":100}},\"primary\":\"divine\"}},\"items\":[{{\"id\":\"o\",\"name\":\"Omen\"}}],\"lines\":[{{\"id\":\"o\",\"primaryValue\":{today},\"volumePrimaryValue\":{volume},\"sparkline\":{{\"data\":[{changes}]}}}}]}}"));
+        return book;
+    }
+
+    [Theory]
+    [InlineData(.1, 2, "0,0,900,900,0,0,0", "~10 ex")] // 10, up to 100, back to 10
+    [InlineData(1, 2, "0,0,0,0,0,0,900", "~10 ex")] // the spike is today
+    [InlineData(1, 900, "0,0,0,0,0,0,900", "~10 ex")] // also with many trades
+    [InlineData(.13, 900, "0,0,0,0,0,0,30", "~13 ex")] // many trades and no spike: today counts
+    [InlineData(.12, 2, "0,20,40,0,-10,10,20", "~11.5 ex")] // the middle of 9 and 14
+    [InlineData(.02, 2, "0,0,0,0,0,0,-80", "~10 ex")] // a dip is no price either
+    [InlineData(.1, 2, "0,300,-50,900,100,-80,0", "few trades")] // no usual price at all
+    [InlineData(.1, 2, "0,0,0", "few trades")]
+    [InlineData(.1, 2, "0,0,0,0,0,0,null", "few trades")] // the week does not end today
+    [InlineData(.1, 2, "0,0,0,0,0,0,-100", "few trades")]
+    public void Spikes_do_not_count(double today, double volume, string changes, string label) =>
+        Assert.Equal(label, Week(today, volume, changes).Label("Omen", 1));
+
+    // The real Hardcore week of 2026-12-30. The game paid 2 to 5 exalted that morning, 8 to 20 in the evening.
+    [Fact]
+    public void A_real_spike_of_a_rune_is_left_out()
+    {
+        decimal[] days = [7.93m, 15.01m, 8.31m, 8.27m, 7.97m, 9.48m, 24.58m];
+        var usual = Usual.Of(days[^1], [.. days.Select(d => (d / days[0] - 1) * 100)])!;
+        Assert.Equal((7.93m, 9.48m), (Math.Round(usual.Low, 2), Math.Round(usual.High, 2)));
+    }
+
+    [Fact]
+    public void The_card_tells_the_usual_prices_of_the_week()
+    {
+        var card = PriceHelper.Core.Items.ItemCheck.Of(new("Stackable Currency", "Currency", "Omen", null, 2, false, ""), Week(.12, 2, "0,20,40,0,-10,10,20"));
+        Assert.Equal("~23 ex", card.Price);
+        Assert.Contains("Few trades, so this is the middle of the week: 9 ex to 14 ex, spikes left out", card.Notes);
+    }
+
     // The real Hardcore answer behind a wrong looking price: poe.ninja 0.95 ex, the game's ratio 0.25 ex.
     [Fact]
     public void An_average_of_few_trades_is_not_shown_as_a_price()
     {
         var book = new PriceBook();
-        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":158.5},\"primary\":\"divine\"},\"items\":[{\"id\":\"t\",\"name\":\"Greater Orb of Transmutation\"}],\"lines\":[{\"id\":\"t\",\"primaryValue\":0.005977,\"volumePrimaryValue\":0.739,\"sparkline\":{\"data\":[89.23,159,147.2,167.9,141.6,170.4,244.8]}}]}");
+        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":158.5},\"primary\":\"divine\"},\"items\":[{\"id\":\"t\",\"name\":\"Greater Orb of Transmutation\"}],\"lines\":[{\"id\":\"t\",\"primaryValue\":0.005977,\"volumePrimaryValue\":0.739,\"sparkline\":{\"data\":[89.23,159,244.8]}}]}");
         Assert.Equal("few trades", book.Label("Greater Orb of Transmutation", 1));
         var card = PriceHelper.Core.Items.ItemCheck.Of(new("Stackable Currency", "Currency", "Greater Orb of Transmutation", null, 3, false, ""), book);
         Assert.Null(card.Price);

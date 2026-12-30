@@ -8,9 +8,9 @@ public enum Trust
 {
     /// <summary>The player saw this sell price in the game within the hour.</summary>
     Confirmed,
-    /// <summary>An average of many trades or offers; shown with "~".</summary>
+    /// <summary>From many trades or offers, or from few trades that agree over the week; shown with "~".</summary>
     Estimate,
-    /// <summary>Few trades or offers. Such an average has been nine times too high, so it is never shown as a price.</summary>
+    /// <summary>Few trades or offers and no steady week. Such an average has been nine times too high, so it is never shown as a price.</summary>
     Unchecked,
     /// <summary>What prices are counted in.</summary>
     Money,
@@ -30,9 +30,41 @@ public sealed record Price(decimal Divine, bool Thin, int? OnSale = null, decima
 
     public bool IsMoney { get; init; }
 
-    public Trust Trust => IsMoney ? Trust.Money : SoldAt is not null ? Trust.Confirmed : Thin ? Trust.Unchecked : Trust.Estimate;
+    /// <summary>What the item usually cost this week, spikes left out, when the price was made from that; else null.</summary>
+    public Usual? Usual { get; init; }
+
+    public Trust Trust => IsMoney ? Trust.Money : SoldAt is not null ? Trust.Confirmed : Thin && Usual is null ? Trust.Unchecked : Trust.Estimate;
 
     public decimal? Change => Week is { Count: > 1 } ? Week[^1] : null;
+}
+
+/// <summary>The lowest and highest day of a week, in divine, without the days that jumped away from the others.</summary>
+public sealed record Usual(decimal Low, decimal High)
+{
+    // Measured on rarely traded Hardcore items (2026-12-30), telling the seventh day from the six before: 347 of 414 get a price, typically
+    // 1.3 times off, and more than twice too high for 5 % of them.
+    private const decimal Jump = 1.5m;
+    private const int Agreeing = 4;
+
+    public decimal Middle => (Low + High) / 2;
+
+    public bool Holds(decimal price) => price >= Low / Jump && price <= High * Jump;
+
+    /// <param name="today">The price of the last day.</param>
+    /// <param name="week">Change in percent since the start of the week, day by day, today last.</param>
+    /// <returns>null when too few days agree.</returns>
+    public static Usual? Of(decimal today, IReadOnlyList<decimal> week)
+    {
+        if (week.Count < Agreeing || week[^1] <= -100)
+            return null;
+        decimal start = today / (1 + week[^1] / 100);
+        var days = week.Select(change => start * (1 + change / 100)).Where(d => d > 0).Order().ToArray();
+        if (days.Length < Agreeing)
+            return null;
+        decimal middle = days[(days.Length - 1) / 2];
+        var near = days.Where(d => d >= middle / Jump && d <= middle * Jump).ToArray();
+        return near.Length >= Agreeing ? new(near[0], near[^1]) : null;
+    }
 }
 
 /// <summary>One line of the price list.</summary>
@@ -139,7 +171,13 @@ public sealed class PriceBook
                 decimal each = value.GetValue<decimal>();
                 decimal? worth = line["volumePrimaryValue"]?.GetValue<decimal>();
                 decimal? traded = each > 0 ? worth / each : null;
-                prices.TryAdd(name, new(name, category, new(id == "divine" ? 1 : each * answer.ToDivine, traded < FewTraded || worth * answer.ToDivine < LittleTraded, null, traded, Week(line)) { IsMoney = Exchange.SeenPrices.Monies.Contains(name) }));
+                decimal today = id == "divine" ? 1 : each * answer.ToDivine;
+                bool thin = traded < FewTraded || worth * answer.ToDivine < LittleTraded, money = Exchange.SeenPrices.Monies.Contains(name);
+                // Many trades make today's average good. With few, or on a day that jumps, the week's usual price counts.
+                var usual = !money && Week(line) is { } week && EndsToday(line) ? Usual.Of(today, week) : null;
+                if (!thin && usual?.Holds(today) == true)
+                    usual = null;
+                prices.TryAdd(name, new(name, category, new(usual?.Middle ?? today, thin, null, traded, Week(line)) { IsMoney = money, Usual = usual }));
             }
         }
     }
@@ -203,6 +241,8 @@ public sealed class PriceBook
     // Spelled "sparkline" for exchange items and "sparkLine" for uniques.
     private static decimal[]? Week(JsonNode line) =>
         (line["sparkline"] ?? line["sparkLine"])?["data"] is JsonArray days ? days.OfType<JsonNode>().Select(d => d.GetValue<decimal>()).ToArray() : null;
+
+    private static bool EndsToday(JsonNode line) => line["sparkline"]?["data"] is JsonArray { Count: > 0 } days && days[^1] is not null;
 
     private static string Number(decimal value) => value.ToString(value >= 100 ? "0" : value >= 1 ? "0.#" : value >= .1m ? "0.##" : "0.###", CultureInfo.InvariantCulture);
 

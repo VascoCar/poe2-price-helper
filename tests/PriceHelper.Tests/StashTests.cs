@@ -100,7 +100,7 @@ public class StashTests
     }
 
     [Fact]
-    public void Prices_seen_in_the_game_come_first_and_nothing_counts_twice()
+    public void What_is_worth_most_comes_first_and_nothing_counts_twice()
     {
         var file = Path.Combine(Directory.CreateTempSubdirectory().FullName, "stash.json");
         var stash = new StashList(file);
@@ -110,9 +110,9 @@ public class StashTests
         var lines = new StashList(file).Of("L", Checked());
 
         Assert.Equal(
-            [(New, 1, Trust.Confirmed), ("Greater Mind Rune", 11, Trust.Estimate), ("Robust Rune", 4, Trust.Unchecked), ("Omen of the Liege", 9, Trust.Unchecked), ("Exalted Orb", 900, Trust.Money)],
+            [("Greater Mind Rune", 11, Trust.Estimate), (New, 1, Trust.Confirmed), ("Robust Rune", 4, Trust.Unchecked), ("Omen of the Liege", 9, Trust.Unchecked), ("Exalted Orb", 900, Trust.Money)],
             lines.Select(l => (l.Item.Name, l.Item.Count, l.Trust)));
-        Assert.Equal(.3m, lines[0].Divine);
+        Assert.Equal(.3m, lines[1].Divine);
         Assert.Empty(stash.Of("Other", Checked()));
         stash.Remove("L", New);
         Assert.Equal(4, stash.Of("L", Checked()).Count);
