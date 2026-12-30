@@ -43,7 +43,7 @@ public sealed class ScreenReader(string dataDirectory) : IDisposable
     private static IReadOnlyList<ScreenLabel> Labels(IEnumerable<(int X, int Y, string? Name, int Count)> found, PriceBook prices)
     {
         var all = found.Select(f => (f.X, f.Y, f.Name, f.Count, Price: f.Name is null ? null : prices.Find(f.Name))).ToArray();
-        decimal Value(Price? price, int count) => price is null || price.Trust == Trust.Unchecked ? 0 : price.Divine * count;
+        decimal Value(Price? price, int count) => price is null || price.Trust == Trust.Unchecked || price.HardToSell ? 0 : price.Divine * count;
         decimal best = all.Select(f => Value(f.Price, f.Count)).DefaultIfEmpty(0).Max();
         return all.Select(f => new ScreenLabel(f.X, f.Y, f.Name is null ? "?" : f.Price is null ? "no trades" : prices.Text(f.Price, f.Count), best > 0 && Value(f.Price, f.Count) == best,
             f.Price is null ? null : prices.ChaosText(f.Price, f.Count), f.Price is not null && f.Price.Trust != Trust.Unchecked)).ToArray();

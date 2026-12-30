@@ -99,6 +99,17 @@ public class StashTests
         Assert.Equal([false, true, false, false, false], labels.Select(l => l.Best));
     }
 
+    // Of the real rewards of 2026-12-30: four Robust Runes sold in a day, 361 Greater ones.
+    [Fact]
+    public void What_hardly_anyone_buys_is_not_marked_as_the_best()
+    {
+        var book = new PriceBook();
+        book.AddExchange("{\"core\":{\"rates\":{\"exalted\":100},\"primary\":\"divine\"},\"items\":[{\"id\":\"r\",\"name\":\"Robust Rune\"},{\"id\":\"g\",\"name\":\"Greater Robust Rune\"}],"
+            + "\"lines\":[{\"id\":\"r\",\"primaryValue\":0.1,\"volumePrimaryValue\":0.1,\"sparkline\":{\"data\":[0,0,0,0,0]}},{\"id\":\"g\",\"primaryValue\":0.08,\"volumePrimaryValue\":2,\"sparkline\":{\"data\":[0,0,0,0,0]}}]}");
+        var labels = ScreenReader.Labels([Has("Robust Rune", 1), Has("Greater Robust Rune", 1)], book);
+        Assert.Equal([("~10 ex", false), ("~8 ex", true)], labels.Select(l => (l.Text, l.Best)));
+    }
+
     [Fact]
     public void What_is_worth_most_comes_first_and_nothing_counts_twice()
     {

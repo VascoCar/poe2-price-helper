@@ -35,6 +35,9 @@ public sealed record Price(decimal Divine, bool Thin, int? OnSale = null, decima
 
     public Trust Trust => IsMoney ? Trust.Money : SoldAt is not null ? Trust.Confirmed : Thin && Usual is null ? Trust.Unchecked : Trust.Estimate;
 
+    /// <summary>Hardly anyone buys it now, so it is never marked as the best, however high the price. Chosen, not measured.</summary>
+    public bool HardToSell => SoldAt is null && !IsMoney && Traded < 5;
+
     public decimal? Change => Week is { Count: > 1 } ? Week[^1] : null;
 }
 
