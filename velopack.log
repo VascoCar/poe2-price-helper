@@ -1,0 +1,71 @@
+[lib-csharp:1324] [22:33:01] [Information] Initializing WindowsVelopackLocator
+[lib-csharp:1324] [22:33:01] [Warning] Failed to initialize WindowsVelopackLocator. This could be because the program is not installed or packaged properly.
+[lib-csharp:1324] [22:33:01] [Information] Starting VelopackApp.Run (library version 1.2.161).
+[setup:6508] [22:35:07] [INFO] Starting Velopack Setup (1.2.161)
+[setup:6508] [22:35:07] [INFO]     Location: "D:\\a\\poe2-price-helper\\poe2-price-helper\\out\\installer\\releases\\PoE2PriceHelperApp-win-Setup.exe"
+[setup:6508] [22:35:07] [INFO]     Silent: false
+[setup:6508] [22:35:07] [INFO]     Verbose: false
+[setup:6508] [22:35:07] [INFO]     Log: "C:\\Users\\runneradmin\\AppData\\Local\\velopack\\velopack.log"
+[setup:6508] [22:35:07] [INFO]     Install To: None
+[setup:6508] [22:35:07] [INFO] OS: Windows 10.0.26100 (Windows 11 ServerDatacenter) [64-bit], Arch=Some(
+    X64,
+)
+[setup:6508] [22:35:07] [INFO] Reading bundle header...
+[setup:6508] [22:35:07] [INFO] Bundle offset = 7541248, length = 110876123
+[setup:6508] [22:35:07] [INFO] Loading bundle from embedded zip...
+[setup:6508] [22:35:07] [INFO] No channel override tag found in installer signature.
+[setup:6508] [22:35:07] [INFO] Loading bundle from embedded zip...
+[setup:6508] [22:35:07] [INFO] Reading package manifest...
+[setup:6508] [22:35:07] [INFO] Package manifest loaded successfully.
+[setup:6508] [22:35:07] [INFO]     Package ID: PoE2PriceHelperApp
+[setup:6508] [22:35:07] [INFO]     Package Version: 0.0.1
+[setup:6508] [22:35:07] [INFO]     Package Title: PoE2 price helper
+[setup:6508] [22:35:07] [INFO]     Package Authors: PoE2PriceHelperApp
+[setup:6508] [22:35:07] [INFO]     Package Description: PoE2 price helper
+[setup:6508] [22:35:07] [INFO]     Package Machine Architecture: x64
+[setup:6508] [22:35:07] [INFO]     Package Runtime Dependencies: 
+[setup:6508] [22:35:07] [INFO] Checking application pre-requisites...
+[setup:6508] [22:35:07] [INFO] Determining install directory...
+[setup:6508] [22:35:07] [INFO] Installation Directory: "C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp"
+[setup:6508] [22:35:07] [INFO] There is 28.88 GB free space available at destination, this package requires 419.16 MB.
+[setup:6508] [22:35:07] [INFO] Preparing and cleaning installation directory...
+[setup:6508] [22:35:07] [INFO] Acquiring lock...
+[setup:6508] [22:35:07] [INFO] Root directory 'C:\Users\runneradmin\AppData\Local\PoE2PriceHelperApp' writable: true
+[setup:6508] [22:35:07] [INFO] Using root packages directory: C:\Users\runneradmin\AppData\Local\PoE2PriceHelperApp\packages
+[setup:6508] [22:35:07] [INFO] Attempting to acquire exclusive lock on packages directory (non-blocking)...
+[setup:6508] [22:35:07] [INFO] Reading splash image...
+[setup:6508] [22:35:07] [WARN] Could not find splash image in bundle.
+[setup:6508] [22:35:07] [INFO] Starting installation!
+[setup:6508] [22:35:07] [INFO] Extracting Update.exe...
+[setup:6508] [22:35:07] [INFO] No splash image, using progress dialog...
+[setup:6508] [22:35:07] [INFO] Extracting stub 'PoE2 price helper_ExecutionStub.exe' to '"C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\PoE2 price helper.exe"'
+[setup:6508] [22:35:07] [INFO] Successfully extracted stub executable: "C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\PoE2 price helper.exe"
+[setup:6508] [22:35:07] [INFO] Copying nupkg to packages directory...
+[setup:6508] [22:35:08] [INFO] Extracting 32 app files to '"C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current"'...
+[setup:6508] [22:35:09] [INFO] Creating shortcuts...
+[setup:6508] [22:35:09] [INFO] COM context initialized in 2ms
+[setup:6508] [22:35:09] [INFO] Shortcut Previous Locations: ShortcutLocationFlags(0x0) (None)
+[setup:6508] [22:35:09] [INFO] Shortcut Next Locations: ShortcutLocationFlags(DESKTOP | START_MENU_ROOT) ("0.0.1")
+[setup:6508] [22:35:09] [INFO] App Model ID: Some("velopack.PoE2PriceHelperApp")
+[setup:6508] [22:35:09] [INFO] Searching for shortcuts containing root: '"C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp"'
+[setup:6508] [22:35:09] [INFO] Searching for shortcuts in: ShortcutLocationFlags(DESKTOP) (C:\Users\runneradmin\Desktop/*.lnk)
+[setup:6508] [22:35:09] [INFO] Searching for shortcuts in: ShortcutLocationFlags(STARTUP) (C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup/*.lnk)
+[setup:6508] [22:35:09] [INFO] Searching for shortcuts in: ShortcutLocationFlags(START_MENU) (C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs/**/*.lnk)
+[setup:6508] [22:35:09] [INFO] Searching for shortcuts in: ShortcutLocationFlags(USER_PINNED) (C:\Users\runneradmin\AppData\Roaming\Microsoft\Internet Explorer\Quick Launch\User Pinned/**/*.lnk)
+[setup:6508] [22:35:09] [INFO] Will update all current shortcuts: []
+[setup:6508] [22:35:09] [INFO] Creating new shortcut for flag '"C:\\Users\\runneradmin\\Desktop\\PoE2 price helper.lnk"' (ShortcutLocationFlags(DESKTOP)).
+[setup:6508] [22:35:10] [INFO] Creating new shortcut for flag '"C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\PoE2 price helper.lnk"' (ShortcutLocationFlags(START_MENU_ROOT)).
+[setup:6508] [22:35:10] [INFO] Starting process install hook
+[setup:6508] [22:35:10] [INFO] Running --veloapp-install hook...
+[setup:6508] [22:35:10] [INFO] About to launch: 'WideString("C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current\\PriceHelper.exe")' in dir 'Some(WideString("C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current"))' with arguments: WideString("\"C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current\\PriceHelper.exe\" --veloapp-install 0.0.1\0")
+[setup:6508] [22:35:10] [INFO] Environment block present: true, flags: PROCESS_CREATION_FLAGS(134218752)
+[setup:6508] [22:35:10] [INFO] Waiting 30000ms for process handle to exit.
+[setup:6508] [22:35:10] [INFO] Hook executed successfully (took 182.6502ms)
+[setup:6508] [22:35:10] [INFO] Checking for running processes in: C:\Users\runneradmin\AppData\Local\PoE2PriceHelperApp
+[setup:6508] [22:35:10] [INFO] Inspected 139 running processes in 10ms, 0 matched directory
+[setup:6508] [22:35:10] [INFO] Force-stop check complete.
+[setup:6508] [22:35:10] [INFO] Writing uninstall registry key...
+[setup:6508] [22:35:10] [INFO] Starting app...
+[setup:6508] [22:35:10] [INFO] About to launch: 'WideString("C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current\\PriceHelper.exe")' in dir 'Some(WideString("C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current"))' with arguments: WideString("\"C:\\Users\\runneradmin\\AppData\\Local\\PoE2PriceHelperApp\\current\\PriceHelper.exe\"\0")
+[setup:6508] [22:35:10] [INFO] Environment block present: true, flags: PROCESS_CREATION_FLAGS(1024)
+[setup:6508] [22:35:10] [INFO] Installation completed successfully!

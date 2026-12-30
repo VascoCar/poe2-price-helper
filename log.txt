@@ -1,0 +1,7 @@
+2026-12-30 22:33:04 prices of HC Conquerors of Wraeclast: 1070, 0 categories missing, 318 ms
+2026-12-30 22:33:20 1920x1080, 6 labels, offer : picture 69 ms, waiting for the reader 39 ms, reading 597 ms, showing 5 ms
+2026-12-30 22:33:33 1920x1080, 52 labels, offer : picture 73 ms, waiting for the reader 4 ms, reading 780 ms, showing 21 ms
+2026-12-30 22:33:47 1920x1080, 0 labels, offer ExchangeOffer { WantItem = Greater Orb of Transmutation, HaveItem = Exalted Orb, Want = 1, Have = 1, Twice = True }: picture 64 ms, waiting for the reader 4 ms, reading 315 ms, showing 232 ms
+2026-12-30 22:33:50 1920x1080, 0 labels, offer ExchangeOffer { WantItem = Exalted Orb, HaveItem = Greater Orb of Transmutation, Want = 1, Have = 12.5, Twice = True }: picture 72 ms, waiting for the reader 3 ms, reading 286 ms, showing 54 ms
+2026-12-30 22:33:55 1920x1080, 0 labels, offer ExchangeOffer { WantItem = Exalted Orb, HaveItem = Greater Orb of Transmutation, Want = 1, Have = 4, Twice = True }: picture 88 ms, waiting for the reader 3 ms, reading 281 ms, showing 42 ms
+2026-12-30 22:34:43 1920x1080, 11 labels, offer : picture 71 ms, waiting for the reader 4 ms, reading 686 ms, showing 32 ms
