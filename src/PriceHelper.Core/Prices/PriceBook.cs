@@ -6,7 +6,7 @@ namespace PriceHelper.Core.Prices;
 /// <summary>How far a price can be trusted.</summary>
 public enum Trust
 {
-    /// <summary>The player saw this sell price in the game within a day.</summary>
+    /// <summary>The player saw this sell price in the game within the hour.</summary>
     Confirmed,
     /// <summary>An average of many trades or offers; shown with "~".</summary>
     Estimate,

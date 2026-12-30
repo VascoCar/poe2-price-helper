@@ -9,8 +9,8 @@ public sealed record SeenPrice(string League, string Item, bool Selling, decimal
 /// <summary>The real prices the player looked up on the Currency Exchange. Kept on this PC only.</summary>
 public sealed class SeenPrices
 {
-    /// <summary>After a day the market has moved on.</summary>
-    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
+    /// <summary>Prices of rarely traded items double within hours, so an older one is no longer called checked.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
 
     // What prices are counted in. What these cost in each other moves little and poe.ninja knows it well.
     public static readonly string[] Monies = ["Exalted Orb", "Chaos Orb", "Divine Orb"];

@@ -87,13 +87,13 @@ public class ExchangeTests
     }
 
     [Fact]
-    public void Seen_prices_are_kept_for_a_day_and_per_league()
+    public void Seen_prices_are_kept_for_an_hour_and_per_league()
     {
         var file = Path.Combine(Directory.CreateTempSubdirectory().FullName, "seen.json");
         new SeenPrices(file).Add(new("L", Orb, true, .25m, Exalted, Now));
         var again = new SeenPrices(file);
-        Assert.Single(again.Of("L", Now.AddHours(23)));
-        Assert.Empty(again.Of("L", Now.AddHours(25)));
+        Assert.Single(again.Of("L", Now.AddMinutes(55)));
+        Assert.Empty(again.Of("L", Now.AddMinutes(65)));
         Assert.Empty(again.Of("Other", Now));
     }
 

@@ -57,7 +57,7 @@ internal sealed class StashPage(StashList stash, Func<PriceBook?> book, Func<str
         head.Children.Add(sum);
         page.Children.Add(head);
 
-        Group(Trust.Confirmed, "Sell these first", "Sell prices you saw in the game in the last 24 hours. The ratio can move, so look once more before a big sale.");
+        Group(Trust.Confirmed, "Sell these first", "Sell prices you saw in the game within the last hour. Prices can double or halve in a few hours, so look at the ratio once more when you sell.");
         Group(Trust.Unchecked, "Check these in the game", "Few or no trades, so nobody can say from here what they sell for. Those that may be worth most come first.");
         Group(Trust.Estimate, "Estimates", "Averages of many trades from poe.ninja. What you get for them can be less.");
         Group(Trust.Money, "Your money", null);
